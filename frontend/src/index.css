@@ -3546,3 +3546,133 @@ input[type="checkbox"]:checked::before {
     animation: none !important;
   }
 }
+
+
+/* ========================================
+   CHECKOUT PAGE
+======================================== */
+
+.checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.8fr);
+  align-items: start;
+  gap: 30px;
+}
+
+.checkout-form,
+.checkout-summary {
+  padding: 28px;
+}
+
+.checkout-form h2,
+.checkout-summary h2 {
+  margin-bottom: 24px;
+  font-size: 1.4rem;
+}
+
+.checkout-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.checkout-fields .field {
+  margin-bottom: 4px;
+}
+
+.checkout-payment-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block: 24px;
+  padding: 15px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--blue);
+}
+
+.checkout-payment-note p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.checkout-form > .button {
+  margin-bottom: 18px;
+}
+
+.checkout-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.checkout-vehicle img {
+  width: 105px;
+  height: 75px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: var(--surface-soft);
+}
+
+.checkout-vehicle h3 {
+  margin-bottom: 5px;
+  font-size: 1rem;
+}
+
+.checkout-vehicle p {
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+}
+
+.checkout-vehicle strong {
+  font-size: 0.9rem;
+}
+
+.checkout-summary .price-row {
+  margin-bottom: 14px;
+}
+
+.checkout-success {
+  max-width: 700px;
+  text-align: center;
+}
+
+.checkout-success-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 25px;
+  color: #16a36a;
+}
+
+.checkout-success h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.checkout-success p {
+  line-height: 1.7;
+}
+
+.checkout-success .button {
+  margin-top: 15px;
+}
+
+/* CHECKOUT RESPONSIVE DESIGN */
+
+@media (max-width: 760px) {
+  .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-form,
+  .checkout-summary {
+    padding: 20px;
+  }
+}

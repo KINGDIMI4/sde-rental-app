@@ -1,7 +1,13 @@
+
 import { useEffect, useState } from "react";
+
 import { CartContext } from "./CartContext.js";
 import { vehicles, locations } from "../Data.js";
-import { rentalError, rentalQuote } from "../utils/rental.js";
+
+import {
+    rentalError,
+    rentalQuote,
+} from "../utils/rental.js";
 
 const STORAGE_KEY = "ridego-rentals-v1";
 
@@ -28,7 +34,11 @@ function readCart() {
 
             if (
                 !vehicle ||
-                !rentalQuote(vehicle, item.pickup, item.returnDate).days
+                !rentalQuote(
+                    vehicle,
+                    item.pickup,
+                    item.returnDate
+                ).days
             ) {
                 continue;
             }
@@ -38,6 +48,7 @@ function readCart() {
                 pickup: item.pickup,
                 returnDate: item.returnDate,
                 insurance: item.insurance === true,
+
                 location: locations.includes(item.location)
                     ? item.location
                     : locations[0],
@@ -56,7 +67,11 @@ export default function CartProvider({ children }) {
 
     useEffect(() => {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(cart)
+            );
+
             setStorageError(false);
         } catch {
             setStorageError(true);
@@ -72,7 +87,10 @@ export default function CartProvider({ children }) {
             return "This vehicle could not be found.";
         }
 
-        const error = rentalError(item.pickup, item.returnDate);
+        const error = rentalError(
+            item.pickup,
+            item.returnDate
+        );
 
         if (error) {
             return error;
@@ -83,6 +101,7 @@ export default function CartProvider({ children }) {
             pickup: item.pickup,
             returnDate: item.returnDate,
             insurance: item.insurance === true,
+
             location: locations.includes(item.location)
                 ? item.location
                 : locations[0],
@@ -100,8 +119,14 @@ export default function CartProvider({ children }) {
 
     function removeFromCart(id) {
         setCart((current) =>
-            current.filter((item) => item.vehicleId !== id)
+            current.filter(
+                (item) => item.vehicleId !== id
+            )
         );
+    }
+
+    function clearCart() {
+        setCart([]);
     }
 
     return (
@@ -110,6 +135,7 @@ export default function CartProvider({ children }) {
                 cart,
                 addToCart,
                 removeFromCart,
+                clearCart,
                 storageError,
             }}
         >

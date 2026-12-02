@@ -1,4 +1,6 @@
+
 import { useEffect } from "react";
+
 import {
     BrowserRouter,
     Link,
@@ -14,10 +16,11 @@ import Home from "./pages/Home.jsx";
 import Vehicles from "./pages/Vehicles.jsx";
 import VehicleDetails from "./pages/VehicleDetails.jsx";
 import Cart from "./pages/Cart.jsx";
-import Footer from "./components/footer.jsx";
-import Information from "./pages/Information.jsx";
+import Checkout from "./pages/Checkout.jsx";
 import Contact from "./pages/Contact.jsx";
+import Information from "./pages/Information.jsx";
 
+import Footer from "./components/footer.jsx";
 
 function ScrollToTop() {
     const { pathname } = useLocation();
@@ -38,7 +41,10 @@ export default function App() {
                 <Navbar />
 
                 <Routes>
-                    <Route path="/" element={<Home />} />
+                    <Route
+                        path="/"
+                        element={<Home />}
+                    />
 
                     <Route
                         path="/vehicles"
@@ -50,9 +56,25 @@ export default function App() {
                         element={<VehicleDetails />}
                     />
 
-                    <Route path="/cart" element={<Cart />} />
+                    <Route
+                        path="/cart"
+                        element={<Cart />}
+                    />
 
-                    <Route path="/contact" element={<Contact />} />
+                    <Route
+                        path="/checkout"
+                        element={<Checkout />}
+                    />
+
+                    <Route
+                        path="/about"
+                        element={<Information page="about" />}
+                    />
+
+                    <Route
+                        path="/contact"
+                        element={<Contact />}
+                    />
 
                     <Route
                         path="*"
@@ -65,15 +87,6 @@ export default function App() {
                                 </Link>
                             </main>
                         }
-                    />
-                    <Route
-                        path="/about"
-                        element={<Information page="about" />}
-                    />
-
-                    <Route
-                        path="/contact"
-                        element={<Information page="contact" />}
                     />
                 </Routes>
 

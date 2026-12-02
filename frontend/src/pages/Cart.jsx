@@ -1,3 +1,4 @@
+
 import { Link } from "react-router";
 import {
     ShoppingCart,
@@ -7,8 +8,10 @@ import {
     Pencil,
     ShieldCheck,
 } from "lucide-react";
+
 import { vehicles } from "../Data.js";
 import { useCart } from "../context/CartContext.js";
+
 import {
     DEPOSIT_PER_VEHICLE,
     displayDate,
@@ -45,10 +48,12 @@ export default function Cart() {
         (sum, item) => sum + item.quote.hire,
         0
     );
+
     const cover = items.reduce(
         (sum, item) => sum + item.quote.cover,
         0
     );
+
     const hasExpiredDates = items.some((item) =>
         rentalError(item.pickup, item.returnDate)
     );
@@ -64,6 +69,7 @@ export default function Cart() {
                     </nav>
 
                     <h1>Your rental cart.</h1>
+
                     <p>
                         Your next journey is taking shape. Review the details
                         below.
@@ -82,7 +88,9 @@ export default function Cart() {
                 {!items.length ? (
                     <div className="empty-state cart-empty">
                         <ShoppingCart size={40} />
+
                         <h2>Your next adventure starts here.</h2>
+
                         <p>
                             Your cart is empty. Find your ride and choose your
                             rental dates.
@@ -113,12 +121,14 @@ export default function Cart() {
                                     </Link>
 
                                     <div className="cart-item-info">
-                    <span className="vehicle-category">
-                      {item.vehicle.category}
-                    </span>
+                                        <span className="vehicle-category">
+                                            {item.vehicle.category}
+                                        </span>
 
                                         <h2>
-                                            <Link to={`/vehicles/${item.vehicleId}`}>
+                                            <Link
+                                                to={`/vehicles/${item.vehicleId}`}
+                                            >
                                                 {item.vehicle.name}
                                             </Link>
                                         </h2>
@@ -130,8 +140,10 @@ export default function Cart() {
 
                                         <p>
                                             {item.quote.days}{" "}
-                                            {item.quote.days === 1 ? "day" : "days"} ·{" "}
-                                            {money(item.vehicle.price)} / day
+                                            {item.quote.days === 1
+                                                ? "day"
+                                                : "days"}{" "}
+                                            · {money(item.vehicle.price)} / day
                                         </p>
 
                                         <p>{item.location}</p>
@@ -143,8 +155,14 @@ export default function Cart() {
                                                 : "Not selected"}
                                         </p>
 
-                                        {rentalError(item.pickup, item.returnDate) && (
-                                            <p className="form-error" role="alert">
+                                        {rentalError(
+                                            item.pickup,
+                                            item.returnDate
+                                        ) && (
+                                            <p
+                                                className="form-error"
+                                                role="alert"
+                                            >
                                                 Please update this rental’s dates.
                                             </p>
                                         )}
@@ -163,7 +181,9 @@ export default function Cart() {
                                                 className="remove-button"
                                                 aria-label={`Remove ${item.vehicle.name} from cart`}
                                                 onClick={() =>
-                                                    removeFromCart(item.vehicleId)
+                                                    removeFromCart(
+                                                        item.vehicleId
+                                                    )
                                                 }
                                             >
                                                 <Trash2 size={14} />
@@ -213,7 +233,9 @@ export default function Cart() {
                             <div className="price-row deposit-row">
                                 <span>Refundable deposits, separate</span>
                                 <strong>
-                                    {money(items.length * DEPOSIT_PER_VEHICLE)}
+                                    {money(
+                                        items.length * DEPOSIT_PER_VEHICLE
+                                    )}
                                 </strong>
                             </div>
 
@@ -225,10 +247,20 @@ export default function Cart() {
                             )}
 
                             <p className="rental-note">
-                                Your selections are saved in this browser. They are
-                                not confirmed reservations, and no payment is
-                                collected.
+                                Your selections are saved in this browser.
+                                They are not confirmed reservations, and no
+                                payment is collected.
                             </p>
+
+                            {!hasExpiredDates && (
+                                <Link
+                                    to="/checkout"
+                                    className="button button--full"
+                                >
+                                    Proceed to checkout
+                                    <ArrowRight size={17} />
+                                </Link>
+                            )}
                         </aside>
                     </div>
                 )}
