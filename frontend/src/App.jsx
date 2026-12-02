@@ -20,6 +20,9 @@ import Checkout from "./pages/Checkout.jsx";
 import Contact from "./pages/Contact.jsx";
 import Information from "./pages/Information.jsx";
 
+import Login from "./pages/Login.jsx";
+import Register from "./pages/Register.jsx";
+
 import Footer from "./components/footer.jsx";
 
 function ScrollToTop() {
@@ -64,6 +67,16 @@ export default function App() {
                     <Route
                         path="/checkout"
                         element={<Checkout />}
+                    />
+
+                    <Route
+                        path="/login"
+                        element={<Login />}
+                    />
+
+                    <Route
+                        path="/register"
+                        element={<Register />}
                     />
 
                     <Route
