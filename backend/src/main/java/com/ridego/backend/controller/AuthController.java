@@ -7,4 +7,6 @@ import com.ridego.backend.service.AuthService; import jakarta.servlet.http.HttpS
  @PostMapping("/login") public Map<String,Object> login(@RequestBody Map<String,Object> b){return auth.login(b);}
  @PostMapping("/logout") public Map<String,Object> logout(HttpServletRequest r){auth.logout(token(r));return Map.of("message","Logged out successfully");}
  @GetMapping("/me") public Map<String,Object> me(HttpServletRequest r){return auth.current(token(r));}
+
+
 }

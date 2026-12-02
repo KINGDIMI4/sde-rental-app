@@ -19,6 +19,9 @@ public class RideGoApplication {
                     .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                     .allowedHeaders("*").exposedHeaders("Authorization");
 
+
+
+
             }
         };
     }

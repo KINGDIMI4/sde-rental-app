@@ -18,4 +18,6 @@ import com.ridego.backend.service.AuthService; import jakarta.servlet.http.HttpS
  }
  @PatchMapping("/{id}/cancel") @Transactional public Map<String,Object> cancel(@PathVariable long id,@RequestBody(required=false) Map<String,Object>b,HttpServletRequest req){var u=auth.current(token(req));long uid=((Number)u.get("USER_ID")).longValue();String reason=b==null||b.get("reason")==null?"Cancelled by customer":b.get("reason").toString();int n=db.update("update reservations set status='CANCELLED',cancelled_at=systimestamp,cancelled_by=?,cancellation_reason=?,updated_at=systimestamp where reservation_id=? and customer_id=? and status='CONFIRMED' and start_date>trunc(sysdate)",uid,reason,id,uid);if(n==0)throw new ResponseStatusException(HttpStatus.CONFLICT,"Reservation cannot be cancelled");return Map.of("message","Reservation cancelled");}
  private long num(Map<String,Object>b,String k){return Long.parseLong(str(b,k));}private String str(Map<String,Object>b,String k){Object v=b.get(k);if(v==null||v.toString().isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,k+" is required");return v.toString();}
+
+
 }
