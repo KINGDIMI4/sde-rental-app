@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -67,6 +68,10 @@ function BookingList({ token }) {
     const [expired, setExpired] = useState(false);
     const [filter, setFilter] = useState("ALL");
     const [reload, setReload] = useState(0);
+
+    const [cancellingId, setCancellingId] = useState(null);
+    const [cancelMessage, setCancelMessage] = useState("");
+    const [cancelError, setCancelError] = useState("");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -139,6 +144,78 @@ function BookingList({ token }) {
         };
     }, [token, reload]);
 
+    async function cancelBooking(booking) {
+        const bookingId = booking.id;
+
+        const confirmed = window.confirm(
+            `Are you sure you want to cancel booking ${
+                booking.bookingreference || `#${bookingId}`
+            }?`,
+        );
+
+        if (!confirmed) return;
+
+        setCancellingId(bookingId);
+        setCancelMessage("");
+        setCancelError("");
+
+        try {
+            const response = await fetch(
+                `${API_URL}/api/reservations/${bookingId}/cancel`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                        reason: "Cancelled by customer",
+                    }),
+                },
+            );
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch {
+                // The response may not contain JSON.
+            }
+
+            if (response.status === 401) {
+                setExpired(true);
+                throw new Error(
+                    "Your session has expired. Please log in again.",
+                );
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message ||
+                    data.error ||
+                    (response.status === 409
+                        ? "This booking cannot be cancelled. Only confirmed bookings with a future pickup date can be cancelled."
+                        : "Could not cancel this booking. Please try again."),
+                );
+            }
+
+            setCancelMessage(
+                data.message || "Booking cancelled successfully.",
+            );
+
+            // Reload the bookings so the updated status appears.
+            setReload((value) => value + 1);
+        } catch (problem) {
+            setCancelError(
+                problem instanceof TypeError
+                    ? "Cannot connect to the server. Check that the backend is running."
+                    : problem.message,
+            );
+        } finally {
+            setCancellingId(null);
+        }
+    }
+
     const visible = bookings.filter(
         (booking) =>
             filter === "ALL" ||
@@ -175,6 +252,18 @@ function BookingList({ token }) {
                     {loading ? "Loading…" : "Refresh"}
                 </button>
             </div>
+
+            {cancelMessage && (
+                <p className="my-bookings-message" role="status">
+                    {cancelMessage}
+                </p>
+            )}
+
+            {cancelError && (
+                <p className="my-bookings-message" role="alert">
+                    {cancelError}
+                </p>
+            )}
 
             {loading ? (
                 <p className="my-bookings-message" role="status">
@@ -220,6 +309,8 @@ function BookingList({ token }) {
                             booking.status || "UNKNOWN",
                         ).toUpperCase();
 
+                        const canCancel = status === "CONFIRMED";
+
                         return (
                             <article
                                 className="my-bookings-card"
@@ -229,7 +320,8 @@ function BookingList({ token }) {
                                     <div>
                                         <h2>{booking.carname || "Vehicle"}</h2>
                                         <p className="my-bookings-reference">
-                                            Reference: {booking.bookingreference || "—"}
+                                            Reference:{" "}
+                                            {booking.bookingreference || "—"}
                                         </p>
                                     </div>
 
@@ -240,8 +332,8 @@ function BookingList({ token }) {
                                                 : "unknown"
                                         }`}
                                     >
-                    {STATUS[status] || "Unknown status"}
-                  </span>
+                                        {STATUS[status] || "Unknown status"}
+                                    </span>
                                 </div>
 
                                 <dl className="my-bookings-details">
@@ -270,7 +362,9 @@ function BookingList({ token }) {
 
                                     <div>
                                         <dt>Pickup location</dt>
-                                        <dd>{booking.pickuplocation || "—"}</dd>
+                                        <dd>
+                                            {booking.pickuplocation || "—"}
+                                        </dd>
                                     </div>
                                 </dl>
 
@@ -283,6 +377,25 @@ function BookingList({ token }) {
                                         )}
                                     </strong>
                                 </div>
+
+                                {canCancel && (
+                                    <div className="my-bookings-actions">
+                                        <button
+                                            type="button"
+                                            className="button"
+                                            disabled={
+                                                cancellingId === booking.id
+                                            }
+                                            onClick={() =>
+                                                cancelBooking(booking)
+                                            }
+                                        >
+                                            {cancellingId === booking.id
+                                                ? "Cancelling…"
+                                                : "Cancel Booking"}
+                                        </button>
+                                    </div>
+                                )}
                             </article>
                         );
                     })}
