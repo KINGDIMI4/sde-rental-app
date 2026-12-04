@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import { Menu, ShoppingCart, X } from "lucide-react";
 
 import Logo from "./logo.jsx";
@@ -12,10 +12,12 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
 
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
 
   async function handleLogout() {
     await logout();
     setOpen(false);
+    navigate("/login", { replace: true });
   }
 
   return (
@@ -65,9 +67,9 @@ export default function Navbar() {
 
             {isAuthenticated ? (
                 <>
-                            <span className="nav-user">
-                                Hi, {user?.firstName || "Account"}
-                            </span>
+              <span className="nav-user">
+                Hi, {user?.firstName || "Account"}
+              </span>
 
                   <button
                       type="button"

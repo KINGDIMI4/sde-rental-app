@@ -1,10 +1,11 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { login } = useAuth();
 
     const [email, setEmail] = useState("");
@@ -19,7 +20,10 @@ export default function Login() {
 
         try {
             await login(email, password);
-            navigate("/");
+
+            const destination = location.state?.from || "/";
+
+            navigate(destination, { replace: true });
         } catch (err) {
             setError(err.message || "Login failed. Please try again.");
         } finally {

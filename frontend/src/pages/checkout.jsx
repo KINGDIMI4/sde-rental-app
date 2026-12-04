@@ -1,7 +1,6 @@
 
 import { useState } from "react";
 import { Link } from "react-router";
-
 import {
     ArrowLeft,
     ArrowRight,
@@ -11,6 +10,7 @@ import {
 
 import { vehicles } from "../Data.js";
 import { useCart } from "../context/CartContext.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 import {
     DEPOSIT_PER_VEHICLE,
@@ -20,17 +20,35 @@ import {
     rentalQuote,
 } from "../utils/rental.js";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8083";
+
+// Frontend vehicle slugs mapped to Oracle car IDs.
+const CAR_IDS = {
+    "ford-mustang": 1,
+    "tesla-model-3": 2,
+    "toyota-corolla": 3,
+    "honda-cr-v": 4,
+};
+
+// Frontend location names mapped to Oracle location IDs.
+const LOCATION_IDS = {
+    "Debrecen City Centre": 1,
+    "Debrecen Airport": 2,
+};
+
+// Basic Demo Cover costs €8 per day in the database.
+const INSURANCE_ID = 1;
+
 export default function Checkout() {
-    const { cart, clearCart } = useCart();
+    const { cart, removeFromCart } = useCart();
+    const { token, user } = useAuth();
 
     const [confirmed, setConfirmed] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState("");
+    const [bookingResults, setBookingResults] = useState([]);
 
-    const [customer, setCustomer] = useState({
-        name: "",
-        email: "",
-        phone: "",
-        payment: "Pay at pickup",
-    });
+    const [payment, setPayment] = useState("Pay at pickup");
 
     const items = cart.flatMap((item) => {
         const vehicle = vehicles.find(
@@ -64,35 +82,117 @@ export default function Checkout() {
     );
 
     const total = hire + cover;
-
-    const deposit =
-        items.length * DEPOSIT_PER_VEHICLE;
+    const deposit = items.length * DEPOSIT_PER_VEHICLE;
 
     const hasInvalidDates = items.some((item) =>
         rentalError(item.pickup, item.returnDate)
     );
 
-    function handleChange(event) {
-        const { name, value } = event.target;
-
-        setCustomer((current) => ({
-            ...current,
-            [name]: value,
-        }));
-    }
-
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
+        setError("");
 
         if (!items.length || hasInvalidDates) {
+            setError("Please check your rental dates before continuing.");
             return;
         }
 
-        setConfirmed(true);
-        clearCart();
+        if (!token) {
+            setError("Please log in before confirming your booking.");
+            return;
+        }
+
+        setSubmitting(true);
+
+        const completedBookings = [];
+
+        try {
+            // Create one reservation for each vehicle in the cart.
+            for (const item of items) {
+                const carId = CAR_IDS[item.vehicleId];
+                const locationId = LOCATION_IDS[item.location];
+
+                if (!carId) {
+                    throw new Error(
+                        "Could not find the database ID for " +
+                        item.vehicle.name + "."
+                    );
+                }
+
+                if (!locationId) {
+                    throw new Error(
+                        "Could not find the database ID for " +
+                        item.location + "."
+                    );
+                }
+
+                const payload = {
+                    carId: carId,
+                    pickupLocationId: locationId,
+                    returnLocationId: locationId,
+                    startDate: item.pickup,
+                    endDate: item.returnDate,
+                    insuranceId: item.insurance ? INSURANCE_ID : null,
+                    notes: null,
+                };
+
+                const response = await fetch(
+                    API_URL + "/api/reservations",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: "Bearer " + token,
+                        },
+                        body: JSON.stringify(payload),
+                    }
+                );
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message ||
+                        data.error ||
+                        "Booking failed for " + item.vehicle.name + "."
+                    );
+                }
+
+                completedBookings.push(data);
+
+                // Remove successfully booked vehicles from the cart.
+                removeFromCart(item.vehicleId);
+            }
+
+            setBookingResults(completedBookings);
+            setConfirmed(true);
+
+        } catch (err) {
+            if (completedBookings.length > 0) {
+                setError(
+                    completedBookings.length +
+                    " booking(s) were created successfully, but another " +
+                    "booking failed. Successfully booked vehicles have " +
+                    "been removed from your cart. " +
+                    err.message
+                );
+            } else {
+                setError(
+                    err.message || "We could not complete your booking."
+                );
+            }
+        } finally {
+            setSubmitting(false);
+        }
     }
 
+    // Booking confirmation page.
     if (confirmed) {
+        const allEmailsSent = bookingResults.length > 0 &&
+            bookingResults.every(
+                (booking) => booking.emailSent === true
+            );
+
         return (
             <main id="main-content">
                 <section className="container section checkout-success">
@@ -103,13 +203,39 @@ export default function Checkout() {
                     <h1>Booking confirmed!</h1>
 
                     <p>
-                        Thank you, {customer.name}. Your demo booking
-                        has been completed successfully.
+                        Thank you, {user?.firstName || "Customer"}.
+                        Your reservation has been successfully created.
                     </p>
 
+                    <h2>Booking details</h2>
+
+                    {bookingResults.map((booking, index) => (
+                        <p key={booking.id || index}>
+                            Booking reference:{" "}
+                            <strong>
+                                {booking.bookingReference || "Confirmed"}
+                            </strong>
+                        </p>
+                    ))}
+
+                    {allEmailsSent ? (
+                        <p>
+                            Your booking confirmation email has been sent to{" "}
+                            <strong>{user?.email}</strong>.
+                            Please also check your spam folder if it does
+                            not appear in your inbox.
+                        </p>
+                    ) : (
+                        <p role="status">
+                            Your booking was created, but we could not
+                            confirm that the email was sent. Please contact
+                            us if you do not receive your confirmation.
+                        </p>
+                    )}
+
                     <p>
-                        A real booking confirmation and payment
-                        have not been sent or processed.
+                        Payment has not been processed. You can pay at
+                        the pickup location.
                     </p>
 
                     <Link to="/" className="button">
@@ -121,6 +247,7 @@ export default function Checkout() {
         );
     }
 
+    // Empty checkout page.
     if (!items.length) {
         return (
             <main id="main-content">
@@ -140,6 +267,7 @@ export default function Checkout() {
         );
     }
 
+    // Normal checkout page.
     return (
         <main id="main-content">
             <section className="page-banner detail-banner">
@@ -155,8 +283,8 @@ export default function Checkout() {
                     <h1>Complete your booking.</h1>
 
                     <p>
-                        Enter your details and review your rental
-                        before confirming.
+                        Review your rental details before confirming
+                        your reservation.
                     </p>
                 </div>
             </section>
@@ -171,50 +299,28 @@ export default function Checkout() {
 
                         <div className="checkout-fields">
                             <div className="field">
-                                <label htmlFor="customer-name">
-                                    Full name
-                                </label>
+                                <label>Full name</label>
 
                                 <input
-                                    id="customer-name"
                                     type="text"
-                                    name="name"
-                                    value={customer.name}
-                                    onChange={handleChange}
-                                    placeholder="Enter your full name"
-                                    required
+                                    value={
+                                        (
+                                            (user?.firstName || "") +
+                                            " " +
+                                            (user?.lastName || "")
+                                        ).trim() || "Logged-in customer"
+                                    }
+                                    readOnly
                                 />
                             </div>
 
                             <div className="field">
-                                <label htmlFor="customer-email">
-                                    Email address
-                                </label>
+                                <label>Email address</label>
 
                                 <input
-                                    id="customer-email"
                                     type="email"
-                                    name="email"
-                                    value={customer.email}
-                                    onChange={handleChange}
-                                    placeholder="Enter your email"
-                                    required
-                                />
-                            </div>
-
-                            <div className="field">
-                                <label htmlFor="customer-phone">
-                                    Phone number
-                                </label>
-
-                                <input
-                                    id="customer-phone"
-                                    type="tel"
-                                    name="phone"
-                                    value={customer.phone}
-                                    onChange={handleChange}
-                                    placeholder="Enter your phone number"
-                                    required
+                                    value={user?.email || ""}
+                                    readOnly
                                 />
                             </div>
 
@@ -225,9 +331,10 @@ export default function Checkout() {
 
                                 <select
                                     id="payment-method"
-                                    name="payment"
-                                    value={customer.payment}
-                                    onChange={handleChange}
+                                    value={payment}
+                                    onChange={(event) =>
+                                        setPayment(event.target.value)
+                                    }
                                 >
                                     <option value="Pay at pickup">
                                         Pay at pickup
@@ -244,9 +351,9 @@ export default function Checkout() {
                             <ShieldCheck size={20} />
 
                             <p>
-                                This is a demonstration checkout.
-                                No real payment information is collected
-                                and no payment is processed.
+                                Your reservation will be saved in our
+                                booking system. No online payment is
+                                processed at this stage.
                             </p>
                         </div>
 
@@ -257,13 +364,22 @@ export default function Checkout() {
                             </p>
                         )}
 
+                        {error && (
+                            <p className="form-error" role="alert">
+                                {error}
+                            </p>
+                        )}
+
                         <button
                             type="submit"
                             className="button button--full"
-                            disabled={hasInvalidDates}
+                            disabled={hasInvalidDates || submitting}
                         >
-                            Confirm booking
-                            <ArrowRight size={17} />
+                            {submitting
+                                ? "Confirming your booking..."
+                                : "Confirm booking"}
+
+                            {!submitting && <ArrowRight size={17} />}
                         </button>
 
                         <Link to="/cart" className="text-link">

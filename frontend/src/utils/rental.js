@@ -1,4 +1,5 @@
-export const INSURANCE_PER_DAY = 10;
+
+export const INSURANCE_PER_DAY = 8;
 export const DEPOSIT_PER_VEHICLE = 200;
 
 const DAY = 86400000;

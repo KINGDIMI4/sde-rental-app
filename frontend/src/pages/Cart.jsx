@@ -1,5 +1,5 @@
 
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
     ShoppingCart,
     ArrowLeft,
@@ -11,6 +11,7 @@ import {
 
 import { vehicles } from "../Data.js";
 import { useCart } from "../context/CartContext.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 import {
     DEPOSIT_PER_VEHICLE,
@@ -22,6 +23,8 @@ import {
 
 export default function Cart() {
     const { cart, removeFromCart, storageError } = useCart();
+    const { isAuthenticated } = useAuth();
+    const navigate = useNavigate();
 
     const items = cart.flatMap((item) => {
         const vehicle = vehicles.find(
@@ -57,6 +60,17 @@ export default function Cart() {
     const hasExpiredDates = items.some((item) =>
         rentalError(item.pickup, item.returnDate)
     );
+
+    function handleCheckout() {
+        if (!isAuthenticated) {
+            navigate("/login", {
+                state: { from: "/checkout" }
+            });
+            return;
+        }
+
+        navigate("/checkout");
+    }
 
     return (
         <main id="main-content">
@@ -253,13 +267,14 @@ export default function Cart() {
                             </p>
 
                             {!hasExpiredDates && (
-                                <Link
-                                    to="/checkout"
+                                <button
+                                    type="button"
                                     className="button button--full"
+                                    onClick={handleCheckout}
                                 >
                                     Proceed to checkout
                                     <ArrowRight size={17} />
-                                </Link>
+                                </button>
                             )}
                         </aside>
                     </div>

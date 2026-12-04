@@ -1,3 +1,4 @@
+
 package com.ridego.backend.controller;
 
 import com.ridego.backend.service.AuthService;
@@ -20,6 +21,7 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.math.BigDecimal;
+import java.sql.Types;
 
 @RestController
 @RequestMapping("/api/reservations")
@@ -240,6 +242,11 @@ public class ReservationController {
 
   String key = UUID.randomUUID().toString().replace("-", "");
 
+  // Final copy because insuranceName is assigned conditionally above.
+  final String insuranceNameForInsert = insuranceName;
+        final BigDecimal insuranceRateForInsert = insuranceRate;
+
+  // Insert reservation with explicit SQL types for nullable values.
   db.update(
           "insert into reservations(" +
                   "booking_reference,request_key,customer_id,car_id,insurance_id," +
@@ -250,10 +257,45 @@ public class ReservationController {
                   "values(?,?,?,?,?,?,?,to_date(?,'YYYY-MM-DD')," +
                   "to_date(?,'YYYY-MM-DD'),?,?,?,?,?,?,?,?, 'EUR','CONFIRMED',?)",
 
-          ref, key, user, carId, insuranceId, pickup, ret,
-          start.toString(), end.toString(), days, rate,
-          insuranceName, insuranceRate, hire, cover, total,
-          deposit, b.get("notes")
+          ps -> {
+           ps.setString(1, ref);
+           ps.setString(2, key);
+           ps.setLong(3, user);
+           ps.setLong(4, carId);
+
+           if (insuranceId == null) {
+            ps.setNull(5, Types.NUMERIC);
+           } else {
+            ps.setLong(5, insuranceId);
+           }
+
+           ps.setLong(6, pickup);
+           ps.setLong(7, ret);
+           ps.setString(8, start.toString());
+           ps.setString(9, end.toString());
+           ps.setLong(10, days);
+           ps.setBigDecimal(11, rate);
+
+           if (insuranceNameForInsert == null) {
+            ps.setNull(12, Types.VARCHAR);
+           } else {
+            ps.setString(12, insuranceNameForInsert);
+           }
+
+           ps.setBigDecimal(13, insuranceRateForInsert);
+           ps.setBigDecimal(14, hire);
+           ps.setBigDecimal(15, cover);
+           ps.setBigDecimal(16, total);
+           ps.setBigDecimal(17, deposit);
+
+           Object notes = b.get("notes");
+
+           if (notes == null) {
+            ps.setNull(18, Types.VARCHAR);
+           } else {
+            ps.setString(18, notes.toString());
+           }
+          }
   );
 
   Map<String, Object> result = db.queryForMap(
@@ -276,6 +318,9 @@ public class ReservationController {
   String customerEmail = String.valueOf(u.get("EMAIL"));
   String customerName = String.valueOf(u.get("FIRST_NAME"));
 
+  // The email has not been sent yet.
+  result.put("emailSent", false);
+
   // Send the email only after the database transaction commits.
   TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
@@ -290,12 +335,16 @@ public class ReservationController {
                      emailDetails
              );
 
+             result.put("emailSent", true);
+
              log.info(
                      "Booking confirmation email sent for {}",
                      ref
              );
 
             } catch (Exception e) {
+
+             result.put("emailSent", false);
 
              log.error(
                      "Reservation {} was created, but confirmation email could not be sent",
@@ -365,3 +414,4 @@ public class ReservationController {
   return v.toString();
  }
 }
+
