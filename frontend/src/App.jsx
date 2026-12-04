@@ -16,14 +16,14 @@ import Home from "./pages/Home.jsx";
 import Vehicles from "./pages/Vehicles.jsx";
 import VehicleDetails from "./pages/VehicleDetails.jsx";
 import Cart from "./pages/Cart.jsx";
-import Checkout from "./pages/Checkout.jsx";
+import Checkout from "./pages/checkout.jsx";
 import Contact from "./pages/Contact.jsx";
 import Information from "./pages/Information.jsx";
 
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
-
 import Footer from "./components/footer.jsx";
+import MyBookings from "./pages/MyBookings.jsx";
 
 function ScrollToTop() {
     const { pathname } = useLocation();
@@ -58,6 +58,7 @@ export default function App() {
                         path="/vehicles/:id"
                         element={<VehicleDetails />}
                     />
+                    <Route path="/my-bookings" element={<MyBookings />} />
 
                     <Route
                         path="/cart"

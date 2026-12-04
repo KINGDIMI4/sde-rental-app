@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { Menu, ShoppingCart, X } from "lucide-react";
@@ -42,6 +41,12 @@ export default function Navbar() {
             <NavLink to="/vehicles">
               Vehicles
             </NavLink>
+
+            {isAuthenticated && (
+                <NavLink to="/my-bookings">
+                  My bookings
+                </NavLink>
+            )}
 
             <NavLink to="/about">
               About us
@@ -97,7 +102,7 @@ export default function Navbar() {
                 aria-label={open ? "Close navigation" : "Open navigation"}
                 aria-controls="main-navigation"
                 aria-expanded={open}
-                onClick={() => setOpen(!open)}
+                onClick={() => setOpen((previous) => !previous)}
             >
               {open ? <X /> : <Menu />}
             </button>
