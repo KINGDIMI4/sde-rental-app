@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+﻿import { useEffect } from "react";
 import {
     BrowserRouter,
     Link,
@@ -24,6 +24,9 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
 import RentalDesk from "./pages/RentalDesk.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
+import AdminCustomers from "./pages/AdminCustomers.jsx";
+import AdminVehicles from "./pages/AdminVehicles.jsx";
 
 function ScrollToTop() {
     const { pathname } = useLocation();
@@ -41,19 +44,62 @@ export default function App() {
             <VehicleProvider>
                 <CartProvider>
                     <ScrollToTop />
+
                     <Navbar />
 
                     <Routes>
                         <Route path="/" element={<Home />} />
+
                         <Route path="/vehicles" element={<Vehicles />} />
-                        <Route path="/vehicles/:id" element={<VehicleDetails />} />
-                        <Route path="/my-bookings" element={<MyBookings />} />
-                        <Route path="/rental-desk" element={<RentalDesk />} />
+
+                        <Route
+                            path="/vehicles/:id"
+                            element={<VehicleDetails />}
+                        />
+
+                        <Route
+                            path="/my-bookings"
+                            element={<MyBookings />}
+                        />
+
+                        <Route
+                            path="/admin"
+                            element={<AdminDashboard />}
+                        />
+
+                        <Route
+                            path="/admin/customers"
+                            element={<AdminCustomers />}
+                        />
+
+                        <Route
+                            path="/admin/vehicles"
+                            element={<AdminVehicles />}
+                        />
+
+                        <Route
+                            path="/admin/available-vehicles"
+                            element={<AdminVehicles availableOnly={true} />}
+                        />
+
+                        <Route
+                            path="/rental-desk"
+                            element={<RentalDesk />}
+                        />
+
                         <Route path="/cart" element={<Cart />} />
+
                         <Route path="/checkout" element={<Checkout />} />
+
                         <Route path="/login" element={<Login />} />
+
                         <Route path="/register" element={<Register />} />
-                        <Route path="/about" element={<Information page="about" />} />
+
+                        <Route
+                            path="/about"
+                            element={<Information page="about" />}
+                        />
+
                         <Route path="/contact" element={<Contact />} />
 
                         <Route
@@ -61,6 +107,7 @@ export default function App() {
                             element={
                                 <main className="container section">
                                     <h1>Page not found</h1>
+
                                     <Link to="/" className="button">
                                         Return home
                                     </Link>

@@ -48,6 +48,26 @@ public class OperationsController {
   );
  }
 
+ @GetMapping("/cars")
+ public List<Map<String, Object>> cars(HttpServletRequest request) {
+  admin(request);
+
+  return db.queryForList(
+          "select c.car_id as id,c.registration_number as registration," +
+                  "c.slug,c.brand,c.model," +
+                  "cc.category_name as category," +
+                  "c.production_year as productionYear,c.color," +
+                  "c.daily_rate as dailyRate,c.deposit_amount as deposit," +
+                  "c.seats,c.transmission,c.fuel_type as fuel," +
+                  "c.mileage,c.fuel_level as fuelLevel," +
+                  "c.image_url as image,c.status," +
+                  "c.is_active as active," +
+                  "case when c.is_active=1 then 'ACTIVE' else 'INACTIVE' end as activityStatus " +
+                  "from cars c " +
+                  "left join car_categories cc on cc.category_id=c.category_id " +
+                  "order by c.car_id"
+  );
+ }
  @GetMapping("/reservations")
  public List<Map<String, Object>> reservations(HttpServletRequest request) {
   admin(request);

@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { Menu, ShoppingCart, X } from "lucide-react";
@@ -49,9 +50,15 @@ export default function Navbar() {
             )}
 
             {isAuthenticated && user?.role === "ADMIN" && (
-                <NavLink to="/rental-desk">
-                  Rental desk
-                </NavLink>
+                <>
+                  <NavLink to="/admin">
+                    Admin Dashboard
+                  </NavLink>
+
+                  <NavLink to="/rental-desk">
+                    Rental desk
+                  </NavLink>
+                </>
             )}
 
             <NavLink to="/about">
@@ -78,9 +85,9 @@ export default function Navbar() {
 
             {isAuthenticated ? (
                 <>
-              <span className="nav-user">
-                Hi, {user?.firstName || "Account"}
-              </span>
+                            <span className="nav-user">
+                                Hi, {user?.firstName || "Account"}
+                            </span>
 
                   <button
                       type="button"
@@ -105,7 +112,9 @@ export default function Navbar() {
             <button
                 className="menu-toggle"
                 type="button"
-                aria-label={open ? "Close navigation" : "Open navigation"}
+                aria-label={
+                  open ? "Close navigation" : "Open navigation"
+                }
                 aria-controls="main-navigation"
                 aria-expanded={open}
                 onClick={() => setOpen((previous) => !previous)}
