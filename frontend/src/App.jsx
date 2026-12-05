@@ -27,6 +27,9 @@ import RentalDesk from "./pages/RentalDesk.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import AdminCustomers from "./pages/AdminCustomers.jsx";
 import AdminVehicles from "./pages/AdminVehicles.jsx";
+import AdminReservations from "./pages/AdminReservations.jsx";
+import AdminRentals from "./pages/AdminRentals.jsx";
+import AdminMessages from "./pages/AdminMessages.jsx";
 
 function ScrollToTop() {
     const { pathname } = useLocation();
@@ -80,6 +83,21 @@ export default function App() {
                         <Route
                             path="/admin/available-vehicles"
                             element={<AdminVehicles availableOnly={true} />}
+                        />
+
+                        <Route
+                            path="/admin/reservations"
+                            element={<AdminReservations />}
+                        />
+
+                        <Route
+                            path="/admin/active-rentals"
+                            element={<AdminRentals />}
+                        />
+
+                        <Route
+                            path="/admin/messages"
+                            element={<AdminMessages />}
                         />
 
                         <Route

@@ -1,6 +1,7 @@
-
-import { useState } from "react";
+﻿import { useState } from "react";
 import "./Contact.css";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8083";
 
 export default function Contact() {
     const [formData, setFormData] = useState({
@@ -11,30 +12,68 @@ export default function Contact() {
     });
 
     const [submitted, setSubmitted] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
     function handleChange(event) {
         const { name, value } = event.target;
 
-        setFormData({
-            ...formData,
+        setFormData((previous) => ({
+            ...previous,
             [name]: value,
-        });
+        }));
 
         setSubmitted(false);
+        setError("");
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
 
-        // The form is validated, but no email is sent yet.
-        setSubmitted(true);
+        setLoading(true);
+        setSubmitted(false);
+        setError("");
 
-        setFormData({
-            name: "",
-            email: "",
-            subject: "",
-            message: "",
-        });
+        try {
+            const response = await fetch(`${API_URL}/api/contact`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    fullName: formData.name.trim(),
+                    email: formData.email.trim(),
+                    subject: formData.subject,
+                    message: formData.message.trim(),
+                }),
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message ||
+                    result.error ||
+                    "Your message could not be sent. Please try again."
+                );
+            }
+
+            setSubmitted(true);
+
+            setFormData({
+                name: "",
+                email: "",
+                subject: "",
+                message: "",
+            });
+        } catch (err) {
+            setError(
+                err.message ||
+                "Unable to contact the server. Please try again."
+            );
+        } finally {
+            setLoading(false);
+        }
     }
 
     return (
@@ -117,8 +156,14 @@ export default function Contact() {
                         {submitted && (
                             <div className="contact-success" role="status">
                                 Thank you for contacting RideGo!
-                                Your message has been validated, but
-                                has not been sent yet.
+                                Your message has been successfully received.
+                                Our team will get back to you.
+                            </div>
+                        )}
+
+                        {error && (
+                            <div className="contact-error" role="alert">
+                                {error}
                             </div>
                         )}
 
@@ -205,8 +250,10 @@ export default function Contact() {
                             <button
                                 className="contact-submit"
                                 type="submit"
+                                disabled={loading}
                             >
-                                Send Message <span>→</span>
+                                {loading ? "Sending..." : "Send Message"}
+                                {!loading && <span> →</span>}
                             </button>
 
                             <p className="contact-privacy">

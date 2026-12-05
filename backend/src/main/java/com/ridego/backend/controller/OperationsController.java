@@ -1,6 +1,7 @@
 package com.ridego.backend.controller;
 
 import com.ridego.backend.service.AuthService;
+import com.ridego.backend.service.EmailService;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.math.BigDecimal;
@@ -18,10 +19,12 @@ public class OperationsController {
 
  private final JdbcTemplate db;
  private final AuthService auth;
+ private final EmailService emailService;
 
- public OperationsController(JdbcTemplate db, AuthService auth) {
+ public OperationsController(JdbcTemplate db, AuthService auth, EmailService emailService) {
   this.db = db;
   this.auth = auth;
+  this.emailService = emailService;
  }
 
  private Map<String, Object> admin(HttpServletRequest request) {
@@ -834,6 +837,53 @@ public class OperationsController {
   return Map.of("message", "Contact message updated");
  }
 
+
+ @PostMapping("/messages/{id}/reply")
+ public Map<String, Object> replyToCustomer(
+         @PathVariable long id,
+         @RequestBody Map<String, Object> body,
+         HttpServletRequest request) {
+
+  admin(request);
+
+  Object replyValue = body.get("replyMessage");
+  String replyMessage = replyValue == null ? "" : replyValue.toString().trim();
+
+  if (replyMessage.isBlank()) {
+   throw new ResponseStatusException(
+           HttpStatus.BAD_REQUEST,
+           "Reply message cannot be empty"
+   );
+  }
+
+  Map<String, Object> customerMessage;
+
+  try {
+   customerMessage = db.queryForMap(
+           "select full_name as fullName,email,subject " +
+           "from contact_messages where message_id=?",
+           id
+   );
+  } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+   throw new ResponseStatusException(
+           HttpStatus.NOT_FOUND,
+           "Customer message not found"
+   );
+  }
+
+  String customerName = String.valueOf(customerMessage.get("FULLNAME"));
+  String customerEmail = String.valueOf(customerMessage.get("EMAIL"));
+  String originalSubject = String.valueOf(customerMessage.get("SUBJECT"));
+
+  emailService.sendCustomerReply(
+          customerEmail,
+          customerName,
+          originalSubject,
+          replyMessage
+  );
+
+  return Map.of("message", "Reply email sent successfully");
+ }
  @PostMapping("/inspections")
  public Map<String, Object> inspection(
          @RequestBody Map<String, Object> body,

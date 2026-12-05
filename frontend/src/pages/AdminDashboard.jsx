@@ -35,9 +35,24 @@ const statistics = [
         icon: CheckCircle,
         path: "/admin/available-vehicles"
     },
-    { key: "reservations", label: "Total reservations", icon: CalendarDays },
-    { key: "activeRentals", label: "Active rentals", icon: KeyRound },
-    { key: "openMessages", label: "Unresolved messages", icon: Mail }
+    {
+        key: "reservations",
+        label: "Total reservations",
+        icon: CalendarDays,
+        path: "/admin/reservations"
+    },
+    {
+        key: "activeRentals",
+        label: "Active rentals",
+        icon: KeyRound,
+        path: "/admin/active-rentals"
+    },
+    {
+        key: "openMessages",
+        label: "Unresolved messages",
+        icon: Mail,
+        path: "/admin/messages"
+    }
 ];
 
 export default function AdminDashboard() {
@@ -188,3 +203,6 @@ export default function AdminDashboard() {
         </main>
     );
 }
+
+
+

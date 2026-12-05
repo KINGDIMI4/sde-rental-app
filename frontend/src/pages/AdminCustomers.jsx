@@ -1,5 +1,4 @@
-
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router";
 import {
     ArrowLeft,
@@ -16,6 +15,19 @@ import "./AdminCustomers.css";
 
 const API_URL =
     import.meta.env.VITE_API_URL || "http://localhost:8083";
+
+function normalizeCustomer(account) {
+    return {
+        id: account.id ?? account.ID,
+        firstName: account.firstName ?? account.FIRSTNAME,
+        lastName: account.lastName ?? account.LASTNAME,
+        email: account.email ?? account.EMAIL,
+        phone: account.phone ?? account.PHONE,
+        role: account.role ?? account.ROLE,
+        active: account.active ?? account.ACTIVE,
+        createdAt: account.createdAt ?? account.CREATEDAT
+    };
+}
 
 export default function AdminCustomers() {
     const { user, token, loading: authLoading } = useAuth();
@@ -52,8 +64,10 @@ export default function AdminCustomers() {
                 throw new Error("The server returned an unexpected response.");
             }
 
+            const normalizedUsers = result.map(normalizeCustomer);
+
             setCustomers(
-                result.filter(
+                normalizedUsers.filter(
                     (account) =>
                         String(account.role || "").toUpperCase() === "CUSTOMER"
                 )

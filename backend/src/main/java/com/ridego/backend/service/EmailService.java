@@ -20,6 +20,7 @@ public class EmailService {
         this.mailSender = mailSender;
     }
 
+    // Send booking confirmation to a customer
     public void sendBookingConfirmation(
             String recipient,
             String firstName,
@@ -45,19 +46,43 @@ public class EmailService {
 
         email.setText(
                 "Hello " + firstName + ",\n\n" +
-                        "Your RIDEGO vehicle booking has been confirmed!\n\n" +
-                        "Thank you for choosing RIDEGO. We are happy to have you as our customer.\n\n" +
-                        "BOOKING DETAILS\n" +
-                        "--------------------------------\n" +
-                        "Booking Reference: " + bookingReference + "\n" +
-                        "Rental Duration: " + days + " days\n" +
-                        "Total Price: " + totalPrice + " " + currency + "\n" +
-                        "--------------------------------\n\n" +
-                        "Please keep this email for your records.\n" +
-                        "Use your booking reference when contacting our support team.\n\n" +
-                        "Thank you for choosing RIDEGO!\n\n" +
-                        "Best regards,\n" +
-                        "The RIDEGO Team"
+                "Your RIDEGO vehicle booking has been confirmed!\n\n" +
+                "Thank you for choosing RIDEGO. We are happy to have you as our customer.\n\n" +
+                "BOOKING DETAILS\n" +
+                "--------------------------------\n" +
+                "Booking Reference: " + bookingReference + "\n" +
+                "Rental Duration: " + days + " days\n" +
+                "Total Price: " + totalPrice + " " + currency + "\n" +
+                "--------------------------------\n\n" +
+                "Please keep this email for your records.\n" +
+                "Use your booking reference when contacting our support team.\n\n" +
+                "Thank you for choosing RIDEGO!\n\n" +
+                "Best regards,\n" +
+                "The RIDEGO Team"
+        );
+
+        mailSender.send(email);
+    }
+
+    // Send an admin reply to a customer
+    public void sendCustomerReply(
+            String recipient,
+            String customerName,
+            String originalSubject,
+            String replyMessage) {
+
+        SimpleMailMessage email = new SimpleMailMessage();
+
+        email.setFrom(senderEmail);
+        email.setTo(recipient);
+        email.setSubject("RIDEGO - Re: " + originalSubject);
+
+        email.setText(
+                "Hello " + customerName + ",\n\n" +
+                replyMessage + "\n\n" +
+                "If you have any further questions, please contact our team.\n\n" +
+                "Best regards,\n" +
+                "The RIDEGO Support Team"
         );
 
         mailSender.send(email);
