@@ -1,10 +1,14 @@
-
 package com.ridego.backend.controller;
 
 import com.ridego.backend.service.AuthService;
 import com.ridego.backend.service.EmailService;
-
 import jakarta.servlet.http.HttpServletRequest;
+
+import java.math.BigDecimal;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,12 +20,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.time.*;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
-import java.math.BigDecimal;
-import java.sql.Types;
 
 @RestController
 @RequestMapping("/api/reservations")
@@ -44,73 +42,74 @@ public class ReservationController {
   this.emailService = emailService;
  }
 
- private String token(HttpServletRequest r) {
-  String h = r.getHeader("Authorization");
-  return h != null && h.startsWith("Bearer ")
-          ? h.substring(7)
+ private String token(HttpServletRequest request) {
+  String header = request.getHeader("Authorization");
+
+  return header != null && header.startsWith("Bearer ")
+          ? header.substring(7)
           : null;
  }
 
  @GetMapping("/mine")
- public List<Map<String, Object>> mine(HttpServletRequest req) {
-
-  var u = auth.current(token(req));
+ public List<Map<String, Object>> mine(HttpServletRequest request) {
+  var user = auth.current(token(request));
 
   return db.queryForList(
           "select r.reservation_id as id,r.booking_reference as bookingReference," +
                   "r.start_date as startDate,r.end_date as endDate," +
                   "r.number_of_days as numberOfDays,r.total_price as totalPrice," +
                   "r.currency,r.status,c.brand||' '||c.model as carName," +
-                  "c.slug,l.location_name as pickupLocation " +
+                  "c.slug,l.location_name as pickupLocation," +
+                  "to_char(rr.returned_at,'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM') as returnedAt " +
                   "from reservations r " +
+                  "left join rentals rr on rr.reservation_id=r.reservation_id " +
                   "join cars c on c.car_id=r.car_id " +
                   "join locations l on l.location_id=r.pickup_location_id " +
                   "where r.customer_id=? order by r.created_at desc",
-          ((Number) u.get("USER_ID")).longValue()
+          ((Number) user.get("USER_ID")).longValue()
   );
  }
 
  @GetMapping("/{id}")
  public Map<String, Object> one(
          @PathVariable long id,
-         HttpServletRequest req) {
+         HttpServletRequest request) {
 
-  var u = auth.current(token(req));
+  var user = auth.current(token(request));
 
-  var x = db.queryForList(
+  var rows = db.queryForList(
           "select r.*,c.brand||' '||c.model as car_name " +
                   "from reservations r join cars c on c.car_id=r.car_id " +
                   "where r.reservation_id=? and r.customer_id=?",
           id,
-          ((Number) u.get("USER_ID")).longValue()
+          ((Number) user.get("USER_ID")).longValue()
   );
 
-  if (x.isEmpty()) {
+  if (rows.isEmpty()) {
    throw new ResponseStatusException(
            HttpStatus.NOT_FOUND,
            "Reservation not found"
    );
   }
 
-  return x.get(0);
+  return rows.get(0);
  }
 
  @PostMapping
  @Transactional
  public Map<String, Object> create(
-         @RequestBody Map<String, Object> b,
-         HttpServletRequest req) {
+         @RequestBody Map<String, Object> body,
+         HttpServletRequest request) {
 
-  var u = auth.current(token(req));
+  var user = auth.current(token(request));
+  long customerId = ((Number) user.get("USER_ID")).longValue();
 
-  long user = ((Number) u.get("USER_ID")).longValue();
+  long carId = num(body, "carId");
+  long pickupLocationId = num(body, "pickupLocationId");
+  long returnLocationId = num(body, "returnLocationId");
 
-  long carId = num(b, "carId");
-  long pickup = num(b, "pickupLocationId");
-  long ret = num(b, "returnLocationId");
-
-  LocalDate start = LocalDate.parse(str(b, "startDate"));
-  LocalDate end = LocalDate.parse(str(b, "endDate"));
+  LocalDate start = LocalDate.parse(str(body, "startDate"));
+  LocalDate end = LocalDate.parse(str(body, "endDate"));
 
   long days = ChronoUnit.DAYS.between(start, end);
 
@@ -121,22 +120,22 @@ public class ReservationController {
    );
   }
 
-  var car = db.queryForList(
+  var cars = db.queryForList(
           "select c.car_id,c.daily_rate,c.deposit_amount,c.status,c.location_id " +
                   "from cars c where c.car_id=? and c.is_active=1 for update",
           carId
   );
 
-  if (car.isEmpty()) {
+  if (cars.isEmpty()) {
    throw new ResponseStatusException(
            HttpStatus.NOT_FOUND,
            "Vehicle not found"
    );
   }
 
-  var c = car.get(0);
+  var car = cars.get(0);
 
-  if (!"AVAILABLE".equals(c.get("STATUS").toString())) {
+  if (!"AVAILABLE".equals(car.get("STATUS").toString())) {
    throw new ResponseStatusException(
            HttpStatus.CONFLICT,
            "Vehicle is not currently available"
@@ -200,53 +199,52 @@ public class ReservationController {
   db.queryForObject(
           "select location_id from locations where location_id=? and is_active=1",
           Long.class,
-          pickup
+          pickupLocationId
   );
 
   db.queryForObject(
           "select location_id from locations where location_id=? and is_active=1",
           Long.class,
-          ret
+          returnLocationId
   );
 
-  Long insuranceId = b.get("insuranceId") == null
+  Long insuranceId = body.get("insuranceId") == null
           ? null
-          : Long.valueOf(b.get("insuranceId").toString());
+          : Long.valueOf(body.get("insuranceId").toString());
 
   String insuranceName = null;
   BigDecimal insuranceRate = BigDecimal.ZERO;
 
   if (insuranceId != null) {
-   var ins = db.queryForMap(
+   var insurance = db.queryForMap(
            "select insurance_name,daily_rate " +
                    "from insurance where insurance_id=? and is_active=1",
            insuranceId
    );
 
-   insuranceName = ins.get("INSURANCE_NAME").toString();
-   insuranceRate = (BigDecimal) ins.get("DAILY_RATE");
+   insuranceName = insurance.get("INSURANCE_NAME").toString();
+   insuranceRate = (BigDecimal) insurance.get("DAILY_RATE");
   }
 
-  BigDecimal rate = (BigDecimal) c.get("DAILY_RATE");
-  BigDecimal deposit = (BigDecimal) c.get("DEPOSIT_AMOUNT");
+  BigDecimal rate = (BigDecimal) car.get("DAILY_RATE");
+  BigDecimal deposit = (BigDecimal) car.get("DEPOSIT_AMOUNT");
 
   BigDecimal hire = rate.multiply(BigDecimal.valueOf(days));
   BigDecimal cover = insuranceRate.multiply(BigDecimal.valueOf(days));
   BigDecimal total = hire.add(cover);
 
-  String ref = "RG-" +
-          UUID.randomUUID().toString()
+  String reference = "RG-" +
+          UUID.randomUUID()
+                  .toString()
                   .replace("-", "")
                   .substring(0, 12)
                   .toUpperCase();
 
-  String key = UUID.randomUUID().toString().replace("-", "");
+  String requestKey = UUID.randomUUID().toString().replace("-", "");
 
-  // Final copy because insuranceName is assigned conditionally above.
   final String insuranceNameForInsert = insuranceName;
-        final BigDecimal insuranceRateForInsert = insuranceRate;
+  final BigDecimal insuranceRateForInsert = insuranceRate;
 
-  // Insert reservation with explicit SQL types for nullable values.
   db.update(
           "insert into reservations(" +
                   "booking_reference,request_key,customer_id,car_id,insurance_id," +
@@ -255,12 +253,11 @@ public class ReservationController {
                   "hire_total,insurance_total,total_price,deposit_amount," +
                   "currency,status,customer_notes) " +
                   "values(?,?,?,?,?,?,?,to_date(?,'YYYY-MM-DD')," +
-                  "to_date(?,'YYYY-MM-DD'),?,?,?,?,?,?,?,?, 'EUR','CONFIRMED',?)",
-
+                  "to_date(?,'YYYY-MM-DD'),?,?,?,?,?,?,?,?,'EUR','CONFIRMED',?)",
           ps -> {
-           ps.setString(1, ref);
-           ps.setString(2, key);
-           ps.setLong(3, user);
+           ps.setString(1, reference);
+           ps.setString(2, requestKey);
+           ps.setLong(3, customerId);
            ps.setLong(4, carId);
 
            if (insuranceId == null) {
@@ -269,8 +266,8 @@ public class ReservationController {
             ps.setLong(5, insuranceId);
            }
 
-           ps.setLong(6, pickup);
-           ps.setLong(7, ret);
+           ps.setLong(6, pickupLocationId);
+           ps.setLong(7, returnLocationId);
            ps.setString(8, start.toString());
            ps.setString(9, end.toString());
            ps.setLong(10, days);
@@ -288,7 +285,7 @@ public class ReservationController {
            ps.setBigDecimal(16, total);
            ps.setBigDecimal(17, deposit);
 
-           Object notes = b.get("notes");
+           Object notes = body.get("notes");
 
            if (notes == null) {
             ps.setNull(18, Types.VARCHAR);
@@ -308,26 +305,21 @@ public class ReservationController {
                   "deposit_amount as depositAmount," +
                   "currency,status " +
                   "from reservations where booking_reference=?",
-          ref
+          reference
   );
 
-  // Prepare the information needed for the confirmation email.
   Map<String, Object> emailDetails = new HashMap<>(result);
   emailDetails.put("days", days);
 
-  String customerEmail = String.valueOf(u.get("EMAIL"));
-  String customerName = String.valueOf(u.get("FIRST_NAME"));
+  String customerEmail = String.valueOf(user.get("EMAIL"));
+  String customerName = String.valueOf(user.get("FIRST_NAME"));
 
-  // The email has not been sent yet.
   result.put("emailSent", false);
 
-  // Send the email only after the database transaction commits.
   TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
-
            @Override
            public void afterCommit() {
-
             try {
              emailService.sendBookingConfirmation(
                      customerEmail,
@@ -339,17 +331,15 @@ public class ReservationController {
 
              log.info(
                      "Booking confirmation email sent for {}",
-                     ref
+                     reference
              );
-
-            } catch (Exception e) {
-
+            } catch (Exception exception) {
              result.put("emailSent", false);
 
              log.error(
                      "Reservation {} was created, but confirmation email could not be sent",
-                     ref,
-                     e
+                     reference,
+                     exception
              );
             }
            }
@@ -363,30 +353,29 @@ public class ReservationController {
  @Transactional
  public Map<String, Object> cancel(
          @PathVariable long id,
-         @RequestBody(required = false) Map<String, Object> b,
-         HttpServletRequest req) {
+         @RequestBody(required = false) Map<String, Object> body,
+         HttpServletRequest request) {
 
-  var u = auth.current(token(req));
+  var user = auth.current(token(request));
+  long userId = ((Number) user.get("USER_ID")).longValue();
 
-  long uid = ((Number) u.get("USER_ID")).longValue();
-
-  String reason = b == null || b.get("reason") == null
+  String reason = body == null || body.get("reason") == null
           ? "Cancelled by customer"
-          : b.get("reason").toString();
+          : body.get("reason").toString();
 
-  int n = db.update(
+  int changed = db.update(
           "update reservations set status='CANCELLED'," +
                   "cancelled_at=systimestamp,cancelled_by=?," +
                   "cancellation_reason=?,updated_at=systimestamp " +
                   "where reservation_id=? and customer_id=? " +
                   "and status='CONFIRMED' and start_date>trunc(sysdate)",
-          uid,
+          userId,
           reason,
           id,
-          uid
+          userId
   );
 
-  if (n == 0) {
+  if (changed == 0) {
    throw new ResponseStatusException(
            HttpStatus.CONFLICT,
            "Reservation cannot be cancelled"
@@ -396,22 +385,20 @@ public class ReservationController {
   return Map.of("message", "Reservation cancelled");
  }
 
- private long num(Map<String, Object> b, String k) {
-  return Long.parseLong(str(b, k));
+ private long num(Map<String, Object> body, String key) {
+  return Long.parseLong(str(body, key));
  }
 
- private String str(Map<String, Object> b, String k) {
+ private String str(Map<String, Object> body, String key) {
+  Object value = body.get(key);
 
-  Object v = b.get(k);
-
-  if (v == null || v.toString().isBlank()) {
+  if (value == null || value.toString().isBlank()) {
    throw new ResponseStatusException(
            HttpStatus.BAD_REQUEST,
-           k + " is required"
+           key + " is required"
    );
   }
 
-  return v.toString();
+  return value.toString();
  }
 }
-
