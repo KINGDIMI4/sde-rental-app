@@ -1,0 +1,264 @@
+﻿.admin-vehicles {
+    padding-bottom: 60px;
+}
+
+.admin-vehicles-heading,
+.vehicle-inventory-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.admin-vehicles-heading h1 {
+    margin: 5px 0 8px;
+}
+
+.admin-vehicles-heading p:last-child,
+.vehicle-inventory-heading p {
+    color: #777;
+    margin: 0;
+}
+
+.admin-vehicles-back,
+.vehicle-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vehicle-inventory-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.vehicle-summary-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+}
+
+.vehicle-summary-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #edf1f7;
+    color: #263b59;
+    flex-shrink: 0;
+}
+
+.vehicle-summary-icon.available {
+    background: #e8f7ed;
+    color: #188044;
+}
+
+.vehicle-summary-icon.rented {
+    background: #fff3df;
+    color: #a96812;
+}
+
+.vehicle-summary-card p {
+    color: #777;
+    margin: 0 0 5px;
+    font-size: 14px;
+}
+
+.vehicle-summary-card h2 {
+    margin: 0;
+    font-size: 26px;
+}
+
+.vehicle-inventory-section {
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.vehicle-inventory-heading {
+    margin-bottom: 20px;
+}
+
+.vehicle-inventory-heading h2 {
+    margin: 0 0 6px;
+}
+
+.vehicle-inventory-controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+}
+
+.vehicle-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 280px;
+    min-width: 220px;
+    padding: 0 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    color: #777;
+}
+
+.vehicle-search input {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    border: none;
+    outline: none;
+    background: transparent;
+}
+
+.vehicle-inventory-controls select {
+    min-width: 175px;
+    padding: 0 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+}
+
+.vehicle-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.vehicle-inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.vehicle-inventory-table th {
+    padding: 14px 12px;
+    background: #f7f8fa;
+    color: #666;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.vehicle-inventory-table td {
+    padding: 16px 12px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+.inventory-vehicle-name,
+.inventory-car-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.inventory-vehicle-name span,
+.inventory-deposit {
+    color: #888;
+    font-size: 12px;
+}
+
+.inventory-car-details span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #666;
+    font-size: 12px;
+}
+
+.vehicle-status-badge,
+.vehicle-activity-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.status-available {
+    background: #e8f7ed;
+    color: #188044;
+}
+
+.status-rented {
+    background: #fff3df;
+    color: #a96812;
+}
+
+.status-maintenance {
+    background: #fff0dc;
+    color: #a35b08;
+}
+
+.status-out-of-service {
+    background: #fde9e9;
+    color: #b42318;
+}
+
+.activity-active {
+    background: #e8f7ed;
+    color: #188044;
+}
+
+.activity-inactive {
+    background: #eee;
+    color: #666;
+}
+
+.vehicle-inventory-message {
+    padding: 30px;
+    text-align: center;
+    color: #777;
+}
+
+.vehicle-inventory-empty {
+    padding: 50px 20px;
+    text-align: center;
+    color: #777;
+}
+
+.vehicle-inventory-empty h3 {
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.vehicle-inventory-empty p {
+    margin: 0;
+}
+
+@media (max-width: 760px) {
+    .admin-vehicles-heading,
+    .vehicle-inventory-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .vehicle-inventory-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .vehicle-inventory-section {
+        padding: 16px;
+    }
+
+    .vehicle-inventory-controls {
+        flex-direction: column;
+    }
+
+    .vehicle-inventory-controls select {
+        height: 44px;
+    }
+}
