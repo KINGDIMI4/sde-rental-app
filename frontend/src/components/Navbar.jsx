@@ -48,6 +48,12 @@ export default function Navbar() {
                 </NavLink>
             )}
 
+            {isAuthenticated && user?.role === "ADMIN" && (
+                <NavLink to="/rental-desk">
+                  Rental desk
+                </NavLink>
+            )}
+
             <NavLink to="/about">
               About us
             </NavLink>

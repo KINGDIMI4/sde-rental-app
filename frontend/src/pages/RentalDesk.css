@@ -1,0 +1,16 @@
+.rental-desk-form {
+    display: grid;
+    gap: 16px;
+    max-width: 560px;
+    margin-top: 20px;
+}
+
+.rental-desk-form > p {
+    margin: 0;
+}
+
+.rental-desk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}

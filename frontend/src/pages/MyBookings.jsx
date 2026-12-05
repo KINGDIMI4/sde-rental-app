@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -11,11 +10,10 @@ const API_URL = (
 const STATUS = {
     CONFIRMED: "Confirmed",
     IN_PROGRESS: "In progress",
-    COMPLETED: "Completed",
+    COMPLETED: "Returned",
     CANCELLED: "Cancelled",
 };
 
-// Handle Oracle uppercase fields and camelCase/snake_case fields.
 function normalize(row) {
     return Object.fromEntries(
         Object.entries(row).map(([key, value]) => [
@@ -116,9 +114,7 @@ function BookingList({ token }) {
                     );
                 }
 
-                if (active) {
-                    setBookings(data.map(normalize));
-                }
+                if (active) setBookings(data.map(normalize));
             } catch (problem) {
                 if (active) {
                     setError(
@@ -203,7 +199,6 @@ function BookingList({ token }) {
                 data.message || "Booking cancelled successfully.",
             );
 
-            // Reload the bookings so the updated status appears.
             setReload((value) => value + 1);
         } catch (problem) {
             setCancelError(
@@ -291,8 +286,7 @@ function BookingList({ token }) {
                 <div className="my-bookings-message">
                     <h2>No bookings yet</h2>
                     <p>
-                        Your reservations will appear here after you complete
-                        checkout.
+                        Your reservations will appear here after you complete checkout.
                     </p>
                     <Link className="button" to="/vehicles">
                         Browse vehicles
@@ -320,8 +314,7 @@ function BookingList({ token }) {
                                     <div>
                                         <h2>{booking.carname || "Vehicle"}</h2>
                                         <p className="my-bookings-reference">
-                                            Reference:{" "}
-                                            {booking.bookingreference || "—"}
+                                            Reference: {booking.bookingreference || "—"}
                                         </p>
                                     </div>
 
@@ -332,8 +325,8 @@ function BookingList({ token }) {
                                                 : "unknown"
                                         }`}
                                     >
-                                        {STATUS[status] || "Unknown status"}
-                                    </span>
+                    {STATUS[status] || "Unknown status"}
+                  </span>
                                 </div>
 
                                 <dl className="my-bookings-details">
@@ -343,7 +336,7 @@ function BookingList({ token }) {
                                     </div>
 
                                     <div>
-                                        <dt>Return date</dt>
+                                        <dt>Expected return date</dt>
                                         <dd>{dateLabel(booking.enddate)}</dd>
                                     </div>
 
@@ -362,11 +355,16 @@ function BookingList({ token }) {
 
                                     <div>
                                         <dt>Pickup location</dt>
-                                        <dd>
-                                            {booking.pickuplocation || "—"}
-                                        </dd>
+                                        <dd>{booking.pickuplocation || "—"}</dd>
                                     </div>
                                 </dl>
+
+                                {booking.returnedat && (
+                                    <p>
+                                        Returned on{" "}
+                                        {new Date(booking.returnedat).toLocaleString("en-GB")}
+                                    </p>
+                                )}
 
                                 <div className="my-bookings-total">
                                     <span>Booking total</span>
@@ -383,12 +381,8 @@ function BookingList({ token }) {
                                         <button
                                             type="button"
                                             className="button"
-                                            disabled={
-                                                cancellingId === booking.id
-                                            }
-                                            onClick={() =>
-                                                cancelBooking(booking)
-                                            }
+                                            disabled={cancellingId === booking.id}
+                                            onClick={() => cancelBooking(booking)}
                                         >
                                             {cancellingId === booking.id
                                                 ? "Cancelling…"
@@ -422,8 +416,7 @@ export default function MyBookings() {
                     <div className="my-bookings-message">
                         <h2>Log in to see your bookings</h2>
                         <p>
-                            Your bookings are saved under the account you used
-                            at checkout.
+                            Your bookings are saved under the account you used at checkout.
                         </p>
                         <Link className="button" to="/login">
                             Log in
