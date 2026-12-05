@@ -43,7 +43,6 @@ export default function Vehicles() {
   const [sortBy, setSortBy] = useState("price-low");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Adjust the maximum price to include the most expensive car.
   const maxPriceLimit = Math.max(
       100,
       Math.ceil(
@@ -88,6 +87,27 @@ export default function Vehicles() {
     maxPrice,
     sortBy,
   });
+
+  // Group matching vehicles by name and category.
+  // The first vehicle in each group represents that model.
+  const groupedVehicles = Array.from(
+      filteredVehicles.reduce((groups, vehicle) => {
+        const groupKey =
+            `${vehicle.name}::${vehicle.category}`.toLowerCase();
+
+        if (!groups.has(groupKey)) {
+          groups.set(groupKey, []);
+        }
+
+        groups.get(groupKey).push(vehicle);
+
+        return groups;
+      }, new Map()),
+      ([, group]) => ({
+        ...group[0],
+        availableCount: group.length,
+      })
+  );
 
   const activeCount =
       selectedCategories.length +
@@ -325,10 +345,10 @@ export default function Vehicles() {
                         ? "Vehicles unavailable"
                         : (
                             <>
-                              {filteredVehicles.length}{" "}
-                              {filteredVehicles.length === 1
-                                  ? "vehicle"
-                                  : "vehicles"}{" "}
+                              {groupedVehicles.length}{" "}
+                              {groupedVehicles.length === 1
+                                  ? "model"
+                                  : "models"}{" "}
                               available
                             </>
                         )}
@@ -374,10 +394,10 @@ export default function Vehicles() {
                     <h2>Could not load vehicles</h2>
                     <p>{vehicleError}</p>
                   </div>
-              ) : filteredVehicles.length > 0 ? (
-                  filteredVehicles.map((vehicle) => (
+              ) : groupedVehicles.length > 0 ? (
+                  groupedVehicles.map((vehicle) => (
                       <VehicleCard
-                          key={vehicle.id}
+                          key={`${vehicle.name}-${vehicle.category}`}
                           vehicle={vehicle}
                           search={detailsSearch}
                       />
