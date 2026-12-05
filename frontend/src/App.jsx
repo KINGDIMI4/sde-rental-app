@@ -11,6 +11,7 @@ import {
 
 import Navbar from "./components/Navbar.jsx";
 import CartProvider from "./context/CartProvider.jsx";
+import { VehicleProvider } from "./context/VehicleProvider.jsx";
 
 import Home from "./pages/Home.jsx";
 import Vehicles from "./pages/Vehicles.jsx";
@@ -38,74 +39,80 @@ function ScrollToTop() {
 export default function App() {
     return (
         <BrowserRouter>
-            <CartProvider>
-                <ScrollToTop />
+            <VehicleProvider>
+                <CartProvider>
+                    <ScrollToTop />
 
-                <Navbar />
+                    <Navbar />
 
-                <Routes>
-                    <Route
-                        path="/"
-                        element={<Home />}
-                    />
+                    <Routes>
+                        <Route
+                            path="/"
+                            element={<Home />}
+                        />
 
-                    <Route
-                        path="/vehicles"
-                        element={<Vehicles />}
-                    />
+                        <Route
+                            path="/vehicles"
+                            element={<Vehicles />}
+                        />
 
-                    <Route
-                        path="/vehicles/:id"
-                        element={<VehicleDetails />}
-                    />
-                    <Route path="/my-bookings" element={<MyBookings />} />
+                        <Route
+                            path="/vehicles/:id"
+                            element={<VehicleDetails />}
+                        />
 
-                    <Route
-                        path="/cart"
-                        element={<Cart />}
-                    />
+                        <Route
+                            path="/my-bookings"
+                            element={<MyBookings />}
+                        />
 
-                    <Route
-                        path="/checkout"
-                        element={<Checkout />}
-                    />
+                        <Route
+                            path="/cart"
+                            element={<Cart />}
+                        />
 
-                    <Route
-                        path="/login"
-                        element={<Login />}
-                    />
+                        <Route
+                            path="/checkout"
+                            element={<Checkout />}
+                        />
 
-                    <Route
-                        path="/register"
-                        element={<Register />}
-                    />
+                        <Route
+                            path="/login"
+                            element={<Login />}
+                        />
 
-                    <Route
-                        path="/about"
-                        element={<Information page="about" />}
-                    />
+                        <Route
+                            path="/register"
+                            element={<Register />}
+                        />
 
-                    <Route
-                        path="/contact"
-                        element={<Contact />}
-                    />
+                        <Route
+                            path="/about"
+                            element={<Information page="about" />}
+                        />
 
-                    <Route
-                        path="*"
-                        element={
-                            <main className="container section">
-                                <h1>Page not found</h1>
+                        <Route
+                            path="/contact"
+                            element={<Contact />}
+                        />
 
-                                <Link to="/" className="button">
-                                    Return home
-                                </Link>
-                            </main>
-                        }
-                    />
-                </Routes>
+                        <Route
+                            path="*"
+                            element={
+                                <main className="container section">
+                                    <h1>Page not found</h1>
 
-                <Footer />
-            </CartProvider>
+                                    <Link to="/" className="button">
+                                        Return home
+                                    </Link>
+                                </main>
+                            }
+                        />
+                    </Routes>
+
+                    <Footer />
+                </CartProvider>
+            </VehicleProvider>
         </BrowserRouter>
     );
 }

@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 
 import { CartContext } from "./CartContext.js";
-import { vehicles, locations } from "../Data.js";
+import { useVehicles } from "./VehicleProvider.jsx";
+import { locations } from "../Data.js";
 
 import {
     rentalError,
@@ -24,27 +25,16 @@ function readCart() {
         const unique = new Map();
 
         for (const item of saved) {
-            if (!item || typeof item !== "object") {
-                continue;
-            }
-
-            const vehicle = vehicles.find(
-                (entry) => entry.id === item.vehicleId
-            );
-
             if (
-                !vehicle ||
-                !rentalQuote(
-                    vehicle,
-                    item.pickup,
-                    item.returnDate
-                ).days
+                !item ||
+                typeof item !== "object" ||
+                !item.vehicleId
             ) {
                 continue;
             }
 
-            unique.set(item.vehicleId, {
-                vehicleId: item.vehicleId,
+            unique.set(String(item.vehicleId), {
+                vehicleId: String(item.vehicleId),
                 pickup: item.pickup,
                 returnDate: item.returnDate,
                 insurance: item.insurance === true,
@@ -62,9 +52,39 @@ function readCart() {
 }
 
 export default function CartProvider({ children }) {
+    const {
+        vehicles,
+        loadingVehicles,
+    } = useVehicles();
+
     const [cart, setCart] = useState(readCart);
     const [storageError, setStorageError] = useState(false);
 
+    // Check saved cart items after vehicles have loaded.
+    useEffect(() => {
+        if (loadingVehicles) {
+            return;
+        }
+
+        setCart((current) =>
+            current.filter((item) => {
+                const vehicle = vehicles.find(
+                    (entry) => entry.id === item.vehicleId
+                );
+
+                return (
+                    vehicle &&
+                    rentalQuote(
+                        vehicle,
+                        item.pickup,
+                        item.returnDate
+                    ).days
+                );
+            })
+        );
+    }, [vehicles, loadingVehicles]);
+
+    // Save cart whenever it changes.
     useEffect(() => {
         try {
             localStorage.setItem(
@@ -79,8 +99,14 @@ export default function CartProvider({ children }) {
     }, [cart]);
 
     function addToCart(item) {
+        if (loadingVehicles) {
+            return "Vehicles are still loading. Please try again.";
+        }
+
+        const vehicleId = String(item.vehicleId);
+
         const exists = vehicles.some(
-            (vehicle) => vehicle.id === item.vehicleId
+            (vehicle) => vehicle.id === vehicleId
         );
 
         if (!exists) {
@@ -97,7 +123,7 @@ export default function CartProvider({ children }) {
         }
 
         const clean = {
-            vehicleId: item.vehicleId,
+            vehicleId,
             pickup: item.pickup,
             returnDate: item.returnDate,
             insurance: item.insurance === true,
@@ -109,7 +135,7 @@ export default function CartProvider({ children }) {
 
         setCart((current) => [
             ...current.filter(
-                (entry) => entry.vehicleId !== item.vehicleId
+                (entry) => entry.vehicleId !== vehicleId
             ),
             clean,
         ]);
@@ -120,7 +146,7 @@ export default function CartProvider({ children }) {
     function removeFromCart(id) {
         setCart((current) =>
             current.filter(
-                (item) => item.vehicleId !== id
+                (item) => item.vehicleId !== String(id)
             )
         );
     }

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "react-router";
 import {
@@ -8,9 +7,9 @@ import {
     CheckCircle,
 } from "lucide-react";
 
-import { vehicles } from "../Data.js";
 import { useCart } from "../context/CartContext.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useVehicles } from "../context/VehicleProvider.jsx";
 
 import {
     DEPOSIT_PER_VEHICLE,
@@ -20,15 +19,8 @@ import {
     rentalQuote,
 } from "../utils/rental.js";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8083";
-
-// Frontend vehicle slugs mapped to Oracle car IDs.
-const CAR_IDS = {
-    "ford-mustang": 1,
-    "tesla-model-3": 2,
-    "toyota-corolla": 3,
-    "honda-cr-v": 4,
-};
+const API_URL =
+    import.meta.env.VITE_API_URL || "http://localhost:8083";
 
 // Frontend location names mapped to Oracle location IDs.
 const LOCATION_IDS = {
@@ -43,6 +35,12 @@ export default function Checkout() {
     const { cart, removeFromCart } = useCart();
     const { token, user } = useAuth();
 
+    const {
+        vehicles,
+        loadingVehicles,
+        vehicleError,
+    } = useVehicles();
+
     const [confirmed, setConfirmed] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -50,9 +48,10 @@ export default function Checkout() {
 
     const [payment, setPayment] = useState("Pay at pickup");
 
+    // Match saved cart items with vehicles returned by the backend.
     const items = cart.flatMap((item) => {
         const vehicle = vehicles.find(
-            (entry) => entry.id === item.vehicleId
+            (entry) => entry.id === String(item.vehicleId)
         );
 
         return vehicle
@@ -92,6 +91,16 @@ export default function Checkout() {
         event.preventDefault();
         setError("");
 
+        if (loadingVehicles) {
+            setError("Please wait while vehicles are loading.");
+            return;
+        }
+
+        if (vehicleError) {
+            setError("Vehicles could not be loaded. Please try again later.");
+            return;
+        }
+
         if (!items.length || hasInvalidDates) {
             setError("Please check your rental dates before continuing.");
             return;
@@ -109,10 +118,12 @@ export default function Checkout() {
         try {
             // Create one reservation for each vehicle in the cart.
             for (const item of items) {
-                const carId = CAR_IDS[item.vehicleId];
+                // Use the real Oracle car ID returned by the backend.
+                const carId = Number(item.vehicle.id);
+
                 const locationId = LOCATION_IDS[item.location];
 
-                if (!carId) {
+                if (!Number.isInteger(carId) || carId <= 0) {
                     throw new Error(
                         "Could not find the database ID for " +
                         item.vehicle.name + "."
@@ -188,7 +199,8 @@ export default function Checkout() {
 
     // Booking confirmation page.
     if (confirmed) {
-        const allEmailsSent = bookingResults.length > 0 &&
+        const allEmailsSent =
+            bookingResults.length > 0 &&
             bookingResults.every(
                 (booking) => booking.emailSent === true
             );
@@ -240,6 +252,35 @@ export default function Checkout() {
 
                     <Link to="/" className="button">
                         Return to homepage
+                        <ArrowRight size={17} />
+                    </Link>
+                </section>
+            </main>
+        );
+    }
+
+    // Wait until the backend vehicle list has loaded.
+    if (loadingVehicles) {
+        return (
+            <main id="main-content">
+                <section className="container section empty-state">
+                    <h1>Loading checkout...</h1>
+                    <p>Please wait while we retrieve your vehicle details.</p>
+                </section>
+            </main>
+        );
+    }
+
+    // Show an API error rather than displaying an incorrectly empty checkout.
+    if (vehicleError) {
+        return (
+            <main id="main-content">
+                <section className="container section empty-state">
+                    <h1>Could not load your vehicles.</h1>
+                    <p>{vehicleError}</p>
+
+                    <Link to="/vehicles" className="button">
+                        Browse vehicles
                         <ArrowRight size={17} />
                     </Link>
                 </section>
@@ -396,10 +437,16 @@ export default function Checkout() {
                                 className="checkout-vehicle"
                                 key={item.vehicleId}
                             >
-                                <img
-                                    src={item.vehicle.image}
-                                    alt={item.vehicle.name}
-                                />
+                                {item.vehicle.image && (
+                                    <img
+                                        src={item.vehicle.image}
+                                        alt={item.vehicle.name}
+                                        onError={(event) => {
+                                            event.currentTarget.style.display =
+                                                "none";
+                                        }}
+                                    />
+                                )}
 
                                 <div>
                                     <h3>{item.vehicle.name}</h3>

@@ -1,5 +1,6 @@
 
 import { Link, useNavigate } from "react-router";
+
 import {
     ShoppingCart,
     ArrowLeft,
@@ -7,11 +8,12 @@ import {
     Trash2,
     Pencil,
     ShieldCheck,
+    CarFront,
 } from "lucide-react";
 
-import { vehicles } from "../Data.js";
 import { useCart } from "../context/CartContext.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useVehicles } from "../context/VehicleProvider.jsx";
 
 import {
     DEPOSIT_PER_VEHICLE,
@@ -26,9 +28,15 @@ export default function Cart() {
     const { isAuthenticated } = useAuth();
     const navigate = useNavigate();
 
+    const {
+        vehicles,
+        loadingVehicles,
+        vehicleError,
+    } = useVehicles();
+
     const items = cart.flatMap((item) => {
         const vehicle = vehicles.find(
-            (entry) => entry.id === item.vehicleId
+            (entry) => entry.id === String(item.vehicleId)
         );
 
         return vehicle
@@ -99,7 +107,27 @@ export default function Cart() {
                     </p>
                 )}
 
-                {!items.length ? (
+                {loadingVehicles ? (
+                    <div className="empty-state cart-empty">
+                        <h2>Loading your rental cart...</h2>
+                        <p>
+                            Please wait while we retrieve your vehicle details.
+                        </p>
+                    </div>
+                ) : vehicleError ? (
+                    <div className="empty-state cart-empty">
+                        <ShoppingCart size={40} />
+
+                        <h2>Could not load your vehicles</h2>
+
+                        <p>{vehicleError}</p>
+
+                        <Link to="/vehicles" className="button">
+                            Browse vehicles
+                            <ArrowRight size={17} />
+                        </Link>
+                    </div>
+                ) : !items.length ? (
                     <div className="empty-state cart-empty">
                         <ShoppingCart size={40} />
 
@@ -111,7 +139,8 @@ export default function Cart() {
                         </p>
 
                         <Link to="/vehicles" className="button">
-                            Browse vehicles <ArrowRight size={17} />
+                            Browse vehicles
+                            <ArrowRight size={17} />
                         </Link>
                     </div>
                 ) : (
@@ -126,12 +155,20 @@ export default function Cart() {
                                         to={`/vehicles/${item.vehicleId}`}
                                         className="cart-photo"
                                     >
-                                        <img
-                                            src={item.vehicle.image}
-                                            alt={item.vehicle.name}
-                                            width="1536"
-                                            height="1024"
-                                        />
+                                        {item.vehicle.image ? (
+                                            <img
+                                                src={item.vehicle.image}
+                                                alt={item.vehicle.name}
+                                                width="1536"
+                                                height="1024"
+                                                onError={(event) => {
+                                                    event.currentTarget.style.display =
+                                                        "none";
+                                                }}
+                                            />
+                                        ) : (
+                                            <CarFront size={48} />
+                                        )}
                                     </Link>
 
                                     <div className="cart-item-info">

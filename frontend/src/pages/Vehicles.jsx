@@ -1,9 +1,12 @@
+
 import { useEffect, useState } from "react";
+
 import {
   Link,
   useLocation,
   useSearchParams,
 } from "react-router";
+
 import {
   SlidersHorizontal,
   ChevronDown,
@@ -12,12 +15,20 @@ import {
 
 import VehicleCard from "../components/VehicleCard.jsx";
 import SearchBar from "../components/SearchBar.jsx";
-import { vehicles, categories } from "../Data.js";
+
+import { categories } from "../Data.js";
+import { useVehicles } from "../context/VehicleProvider.jsx";
 import { filterVehicles } from "../utils/vehicle.js";
 
 export default function Vehicles() {
   const [params, setParams] = useSearchParams();
   const { key: navigationKey } = useLocation();
+
+  const {
+    vehicles,
+    loadingVehicles,
+    vehicleError,
+  } = useVehicles();
 
   const categoryParam = params.get("category");
 
@@ -32,11 +43,28 @@ export default function Vehicles() {
   const [sortBy, setSortBy] = useState("price-low");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  // Adjust the maximum price to include the most expensive car.
+  const maxPriceLimit = Math.max(
+      100,
+      Math.ceil(
+          Math.max(
+              0,
+              ...vehicles.map((vehicle) => Number(vehicle.price) || 0)
+          ) / 10
+      ) * 10
+  );
+
   useEffect(() => {
     setSelectedCategories(
         categories.includes(categoryParam) ? [categoryParam] : []
     );
   }, [categoryParam, navigationKey]);
+
+  useEffect(() => {
+    if (!loadingVehicles && vehicles.length > 0) {
+      setMaxPrice(maxPriceLimit);
+    }
+  }, [loadingVehicles, vehicles, maxPriceLimit]);
 
   const rentalParams = new URLSearchParams();
 
@@ -65,7 +93,7 @@ export default function Vehicles() {
       selectedCategories.length +
       fuels.length +
       transmissions.length +
-      Number(minPrice !== 30 || maxPrice !== 100);
+      Number(minPrice !== 30 || maxPrice !== maxPriceLimit);
 
   function count(key, value) {
     return vehicles.filter(
@@ -86,7 +114,7 @@ export default function Vehicles() {
     setFuels([]);
     setTransmissions([]);
     setMinPrice(30);
-    setMaxPrice(100);
+    setMaxPrice(maxPriceLimit);
     setSortBy("price-low");
 
     if (params.has("category")) {
@@ -163,11 +191,11 @@ export default function Vehicles() {
                     />
 
                     <span>
-                  {category}{" "}
+                                    {category}{" "}
                       <span className="filter-count">
-                    ({count("category", category)})
-                  </span>
-                </span>
+                                        ({count("category", category)})
+                                    </span>
+                                </span>
                   </label>
               ))}
             </fieldset>
@@ -183,10 +211,12 @@ export default function Vehicles() {
                   className="dual-range"
                   style={{
                     "--range-start": `${
-                        ((minPrice - 30) / 70) * 100
+                        ((minPrice - 30) /
+                            (maxPriceLimit - 30 || 1)) * 100
                     }%`,
                     "--range-end": `${
-                        ((maxPrice - 30) / 70) * 100
+                        ((maxPrice - 30) /
+                            (maxPriceLimit - 30 || 1)) * 100
                     }%`,
                   }}
               >
@@ -195,7 +225,7 @@ export default function Vehicles() {
                 <input
                     type="range"
                     min="30"
-                    max="100"
+                    max={maxPriceLimit}
                     step="5"
                     value={minPrice}
                     aria-label="Minimum daily price in euros"
@@ -212,7 +242,7 @@ export default function Vehicles() {
                 <input
                     type="range"
                     min="30"
-                    max="100"
+                    max={maxPriceLimit}
                     step="5"
                     value={maxPrice}
                     aria-label="Maximum daily price in euros"
@@ -229,7 +259,7 @@ export default function Vehicles() {
 
               <div className="price-range-labels">
                 <span>€30</span>
-                <span>€100</span>
+                <span>€{maxPriceLimit}</span>
               </div>
             </fieldset>
 
@@ -247,11 +277,11 @@ export default function Vehicles() {
                     />
 
                     <span>
-                  {type}{" "}
+                                    {type}{" "}
                       <span className="filter-count">
-                    ({count("transmission", type)})
-                  </span>
-                </span>
+                                        ({count("transmission", type)})
+                                    </span>
+                                </span>
                   </label>
               ))}
             </fieldset>
@@ -268,11 +298,11 @@ export default function Vehicles() {
                     />
 
                     <span>
-                  {fuel}{" "}
+                                    {fuel}{" "}
                       <span className="filter-count">
-                    ({count("fuel", fuel)})
-                  </span>
-                </span>
+                                        ({count("fuel", fuel)})
+                                    </span>
+                                </span>
                   </label>
               ))}
             </fieldset>
@@ -289,17 +319,25 @@ export default function Vehicles() {
           <div className="results">
             <div className="results-toolbar">
               <h2 aria-live="polite">
-                {filteredVehicles.length}{" "}
-                {filteredVehicles.length === 1
-                    ? "vehicle"
-                    : "vehicles"}{" "}
-                available
+                {loadingVehicles
+                    ? "Loading vehicles..."
+                    : vehicleError
+                        ? "Vehicles unavailable"
+                        : (
+                            <>
+                              {filteredVehicles.length}{" "}
+                              {filteredVehicles.length === 1
+                                  ? "vehicle"
+                                  : "vehicles"}{" "}
+                              available
+                            </>
+                        )}
               </h2>
 
               <label className="sort-control">
-              <span className="sr-only">
-                Sort vehicles
-              </span>
+                            <span className="sr-only">
+                                Sort vehicles
+                            </span>
 
                 <select
                     value={sortBy}
@@ -323,7 +361,20 @@ export default function Vehicles() {
             </div>
 
             <div className="results-grid">
-              {filteredVehicles.length > 0 ? (
+              {loadingVehicles ? (
+                  <div className="empty-state">
+                    <h2>Loading vehicles...</h2>
+                    <p>
+                      Please wait while we retrieve the
+                      available vehicles.
+                    </p>
+                  </div>
+              ) : vehicleError ? (
+                  <div className="empty-state">
+                    <h2>Could not load vehicles</h2>
+                    <p>{vehicleError}</p>
+                  </div>
+              ) : filteredVehicles.length > 0 ? (
                   filteredVehicles.map((vehicle) => (
                       <VehicleCard
                           key={vehicle.id}
@@ -338,8 +389,8 @@ export default function Vehicles() {
                     <h2>No vehicles match your filters</h2>
 
                     <p>
-                      Try increasing your budget or removing a
-                      filter.
+                      Try increasing your budget or removing
+                      a filter.
                     </p>
 
                     <button

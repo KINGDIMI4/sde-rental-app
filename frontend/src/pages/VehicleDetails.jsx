@@ -1,10 +1,13 @@
+
 import { useState } from "react";
+
 import {
     Link,
     useNavigate,
     useParams,
     useSearchParams,
 } from "react-router";
+
 import {
     ArrowLeft,
     ArrowRight,
@@ -15,8 +18,11 @@ import {
     CarFront,
     MapPin,
 } from "lucide-react";
-import { vehicles, locations } from "../Data.js";
+
+import { locations } from "../Data.js";
+import { useVehicles } from "../context/VehicleProvider.jsx";
 import { useCart } from "../context/CartContext.js";
+
 import {
     DEPOSIT_PER_VEHICLE,
     INSURANCE_PER_DAY,
@@ -29,7 +35,38 @@ import {
 
 export default function VehicleDetails() {
     const { id } = useParams();
-    const vehicle = vehicles.find((item) => item.id === id);
+
+    const {
+        vehicles,
+        loadingVehicles,
+        vehicleError,
+    } = useVehicles();
+
+    const vehicle = vehicles.find(
+        (item) => String(item.id) === String(id)
+    );
+
+    if (loadingVehicles) {
+        return (
+            <main id="main-content" className="container section">
+                <h1>Loading vehicle details...</h1>
+                <p>Please wait while we retrieve the vehicle.</p>
+            </main>
+        );
+    }
+
+    if (vehicleError) {
+        return (
+            <main id="main-content" className="container section">
+                <h1>Could not load vehicle</h1>
+                <p>{vehicleError}</p>
+
+                <Link to="/vehicles" className="button">
+                    Browse vehicles
+                </Link>
+            </main>
+        );
+    }
 
     if (!vehicle) {
         return (
@@ -53,32 +90,39 @@ export default function VehicleDetails() {
 
 function VehicleDetailsContent({ vehicle }) {
     const { cart, addToCart } = useCart();
+
     const navigate = useNavigate();
+
     const [params] = useSearchParams();
 
     const existing = cart.find(
-        (item) => item.vehicleId === vehicle.id
+        (item) => item.vehicleId === String(vehicle.id)
     );
 
     const [pickup, setPickup] = useState(
         params.get("pickup") || existing?.pickup || todayISO()
     );
+
     const [returnDate, setReturnDate] = useState(
         params.get("returnDate") ||
         existing?.returnDate ||
         nextDay(todayISO(), 3)
     );
+
     const [insurance, setInsurance] = useState(
         existing?.insurance || false
     );
+
     const [location, setLocation] = useState(
         locations.includes(params.get("location"))
             ? params.get("location")
             : existing?.location || locations[0]
     );
+
     const [submitError, setSubmitError] = useState("");
 
     const error = rentalError(pickup, returnDate);
+
     const quote = rentalQuote(
         vehicle,
         pickup,
@@ -88,9 +132,9 @@ function VehicleDetailsContent({ vehicle }) {
 
     const specs = [
         [UsersRound, "Passengers", `${vehicle.seats} seats`],
-        [Settings, "Transmission", vehicle.transmission],
-        [Fuel, "Fuel type", vehicle.fuel],
-        [CarFront, "Category", vehicle.category],
+        [Settings, "Transmission", vehicle.transmission || "Not specified"],
+        [Fuel, "Fuel type", vehicle.fuel || "Not specified"],
+        [CarFront, "Category", vehicle.category || "Not specified"],
     ];
 
     function changePickup(value) {
@@ -106,7 +150,7 @@ function VehicleDetailsContent({ vehicle }) {
         event.preventDefault();
 
         const message = addToCart({
-            vehicleId: vehicle.id,
+            vehicleId: String(vehicle.id),
             pickup,
             returnDate,
             insurance,
@@ -134,9 +178,17 @@ function VehicleDetailsContent({ vehicle }) {
                     </nav>
 
                     <h1>{vehicle.name}</h1>
+
                     <p>
-                        {vehicle.category} · {vehicle.body} ·{" "}
-                        {vehicle.transmission}
+                        {vehicle.category}
+                        {vehicle.productionYear
+                            ? ` · ${vehicle.productionYear}`
+                            : ""}
+                        {vehicle.color
+                            ? ` · ${vehicle.color}`
+                            : ""}
+                        {" · "}
+                        {vehicle.transmission || "Transmission not specified"}
                     </p>
                 </div>
             </section>
@@ -144,21 +196,35 @@ function VehicleDetailsContent({ vehicle }) {
             <section className="container section details-layout">
                 <div className="vehicle-overview">
                     <div className="detail-photo">
-            <span className="vehicle-badge">
-              <span />
-              Available
-            </span>
+                        <span className="vehicle-badge">
+                            <span />
+                            Available
+                        </span>
 
-                        <img
-                            src={vehicle.image}
-                            alt={vehicle.name}
-                            width="1536"
-                            height="1024"
-                        />
+                        {vehicle.image ? (
+                            <img
+                                src={vehicle.image}
+                                alt={vehicle.name}
+                                width="1536"
+                                height="1024"
+                                onError={(event) => {
+                                    event.currentTarget.style.display = "none";
+                                }}
+                            />
+                        ) : (
+                            <div className="vehicle-image-placeholder">
+                                <CarFront size={64} />
+                                <p>{vehicle.name}</p>
+                            </div>
+                        )}
                     </div>
 
                     <h2>A little more about your ride</h2>
-                    <p>{vehicle.description}</p>
+
+                    <p>
+                        {vehicle.description ||
+                            "Get ready for your next journey with this vehicle."}
+                    </p>
 
                     <dl className="spec-grid">
                         {specs.map(([Icon, label, value]) => (
@@ -191,7 +257,10 @@ function VehicleDetailsContent({ vehicle }) {
 
                     <div className="rental-dates">
                         <div className="field">
-                            <label htmlFor="pickup-date">Pick-up date</label>
+                            <label htmlFor="pickup-date">
+                                Pick-up date
+                            </label>
+
                             <input
                                 id="pickup-date"
                                 type="date"
@@ -208,7 +277,10 @@ function VehicleDetailsContent({ vehicle }) {
                         </div>
 
                         <div className="field">
-                            <label htmlFor="return-date">Return date</label>
+                            <label htmlFor="return-date">
+                                Return date
+                            </label>
+
                             <input
                                 id="return-date"
                                 type="date"
@@ -235,10 +307,14 @@ function VehicleDetailsContent({ vehicle }) {
                         <select
                             id="rental-location"
                             value={location}
-                            onChange={(event) => setLocation(event.target.value)}
+                            onChange={(event) =>
+                                setLocation(event.target.value)
+                            }
                         >
                             {locations.map((item) => (
-                                <option key={item}>{item}</option>
+                                <option key={item} value={item}>
+                                    {item}
+                                </option>
                             ))}
                         </select>
                     </div>
@@ -258,17 +334,20 @@ function VehicleDetailsContent({ vehicle }) {
                         />
 
                         <span>
-              Add insurance
-              <strong>{money(INSURANCE_PER_DAY)} / day</strong>
-            </span>
+                            Add insurance
+                            <strong>
+                                {money(INSURANCE_PER_DAY)} / day
+                            </strong>
+                        </span>
                     </label>
 
                     <div aria-live="polite">
                         <div className="price-row">
-              <span>
-                Vehicle hire · {quote.days}{" "}
-                  {quote.days === 1 ? "day" : "days"}
-              </span>
+                            <span>
+                                Vehicle hire · {quote.days}{" "}
+                                {quote.days === 1 ? "day" : "days"}
+                            </span>
+
                             <strong>{money(quote.hire)}</strong>
                         </div>
 
@@ -303,7 +382,10 @@ function VehicleDetailsContent({ vehicle }) {
                         type="submit"
                         disabled={Boolean(error)}
                     >
-                        {existing ? "Update rental in cart" : "Add to cart"}
+                        {existing
+                            ? "Update rental in cart"
+                            : "Add to cart"}
+
                         <ArrowRight size={18} />
                     </button>
 
