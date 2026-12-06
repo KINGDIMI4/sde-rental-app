@@ -1,4 +1,3 @@
-
 package com.ridego.backend.service;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -83,6 +82,33 @@ public class EmailService {
                 "If you have any further questions, please contact our team.\n\n" +
                 "Best regards,\n" +
                 "The RIDEGO Support Team"
+        );
+
+        mailSender.send(email);
+    }
+
+    // Send a password-reset link to a customer
+    public void sendPasswordReset(
+            String recipient,
+            String firstName,
+            String resetLink) {
+
+        SimpleMailMessage email = new SimpleMailMessage();
+
+        email.setFrom(senderEmail);
+        email.setTo(recipient);
+        email.setSubject("RIDEGO - Password Reset Request");
+
+        email.setText(
+                "Hello " + firstName + ",\n\n" +
+                "We received a request to reset the password for your RIDEGO account.\n\n" +
+                "Click the link below to choose a new password:\n\n" +
+                resetLink + "\n\n" +
+                "This link will expire in 30 minutes and can only be used once.\n\n" +
+                "If you did not request a password reset, you can safely ignore this email. " +
+                "Your password will remain unchanged.\n\n" +
+                "Best regards,\n" +
+                "The RIDEGO Team"
         );
 
         mailSender.send(email);

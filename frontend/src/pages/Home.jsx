@@ -1,4 +1,4 @@
-
+﻿
 import { Link } from "react-router";
 import {
   Search,
@@ -78,7 +78,14 @@ export default function Home() {
   } = useVehicles();
 
   // Show four vehicles in the homepage popular section.
-  const popularVehicles = vehicles.slice(0, 4);
+  const popularVehicles = Array.from(
+      new Map(
+          vehicles.map((vehicle) => [
+              String(vehicle.name || "").trim().toLowerCase(),
+              vehicle
+          ])
+      ).values()
+  ).slice(0, 4);
 
   return (
       <main id="main-content">
@@ -253,3 +260,4 @@ export default function Home() {
       </main>
   );
 }
+

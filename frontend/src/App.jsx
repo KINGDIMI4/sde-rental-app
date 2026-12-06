@@ -1,4 +1,4 @@
-﻿import { useEffect } from "react";
+import { useEffect } from "react";
 import {
     BrowserRouter,
     Link,
@@ -21,6 +21,8 @@ import Checkout from "./pages/checkout.jsx";
 import Contact from "./pages/Contact.jsx";
 import Information from "./pages/Information.jsx";
 import Login from "./pages/Login.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import Register from "./pages/Register.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
 import RentalDesk from "./pages/RentalDesk.jsx";
@@ -110,6 +112,8 @@ export default function App() {
                         <Route path="/checkout" element={<Checkout />} />
 
                         <Route path="/login" element={<Login />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password" element={<ResetPassword />} />
 
                         <Route path="/register" element={<Register />} />
 
