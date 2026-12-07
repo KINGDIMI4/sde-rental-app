@@ -5,6 +5,8 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Map;
 
 @Service
@@ -19,23 +21,21 @@ public class EmailService {
         this.mailSender = mailSender;
     }
 
-    // Send booking confirmation to a customer
     public void sendBookingConfirmation(
             String recipient,
             String firstName,
             Map<String, Object> reservation) {
 
-        String bookingReference =
-                String.valueOf(reservation.get("bookingReference"));
+        String bookingReference = value(reservation, "bookingReference");
+        String totalPrice = money(getIgnoreCase(reservation, "totalPrice"));
+        String currency = value(reservation, "currency");
 
-        String totalPrice =
-                String.valueOf(reservation.get("totalPrice"));
+        Object duration = getIgnoreCase(reservation, "days");
+        if (duration == null) {
+            duration = getIgnoreCase(reservation, "numberOfDays");
+        }
 
-        String currency =
-                String.valueOf(reservation.get("currency"));
-
-        String days =
-                String.valueOf(reservation.get("days"));
+        String days = duration == null ? "N/A" : duration.toString();
 
         SimpleMailMessage email = new SimpleMailMessage();
 
@@ -63,7 +63,36 @@ public class EmailService {
         mailSender.send(email);
     }
 
-    // Send an admin reply to a customer
+    private Object getIgnoreCase(Map<String, Object> data, String key) {
+        if (data == null) {
+            return null;
+        }
+
+        for (Map.Entry<String, Object> entry : data.entrySet()) {
+            if (entry.getKey() != null &&
+                    entry.getKey().equalsIgnoreCase(key)) {
+                return entry.getValue();
+            }
+        }
+
+        return null;
+    }
+
+    private String value(Map<String, Object> data, String key) {
+        Object result = getIgnoreCase(data, key);
+        return result == null ? "N/A" : result.toString();
+    }
+
+    private String money(Object amount) {
+        if (amount == null) {
+            return "N/A";
+        }
+
+        return new BigDecimal(amount.toString())
+                .setScale(2, RoundingMode.HALF_UP)
+                .toPlainString();
+    }
+
     public void sendCustomerReply(
             String recipient,
             String customerName,
@@ -87,7 +116,6 @@ public class EmailService {
         mailSender.send(email);
     }
 
-    // Send a password-reset link to a customer
     public void sendPasswordReset(
             String recipient,
             String firstName,

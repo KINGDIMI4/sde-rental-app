@@ -308,7 +308,10 @@ public class ReservationController {
           reference
   );
 
-  Map<String, Object> emailDetails = new HashMap<>(result);
+  Map<String, Object> emailDetails = new HashMap<>();
+  emailDetails.put("bookingReference", reference);
+  emailDetails.put("totalPrice", total);
+  emailDetails.put("currency", "EUR");
   emailDetails.put("days", days);
 
   String customerEmail = String.valueOf(user.get("EMAIL"));
